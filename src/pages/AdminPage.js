@@ -158,7 +158,7 @@ const BASE_URL = "https://exam-management-backend-5s1p.onrender.com";
                       {currentIdentifier && (
                         <img
                           src={`${BASE_URL}/api/admitcard/photo/${encodeURIComponent(currentIdentifier)}`}
-                          alt="Photo"
+                          alt="Candidate"
                           style={{
                             width: "100%",
                             height: "100%",

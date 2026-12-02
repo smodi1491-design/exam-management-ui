@@ -1,0 +1,260 @@
+/* ===========================
+   GLOBAL STYLES
+=========================== */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: #ececec;
+  font-family: Arial, Helvetica, sans-serif;
+  color: #000;
+}
+
+/* ===========================
+   ADMIT CARD CONTAINER
+=========================== */
+
+.admit-card-container {
+  background: #ffffff;
+  max-width: 950px;
+  margin: 20px auto;
+  padding: 20px;
+  border: 2px solid #000;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+  position: relative;
+}
+
+/* ===========================
+   WATERMARK
+=========================== */
+
+.watermark-bg {
+  position: relative;
+}
+
+.watermark-bg::before {
+  content: "BSF";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-30deg);
+  font-size: 170px;
+  font-weight: bold;
+  color: rgba(0, 0, 0, 0.04);
+  z-index: 0;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* ===========================
+   SEARCH SECTION
+=========================== */
+
+.no-print {
+  background: #f4f4f4;
+  border: 1px solid #ccc;
+  padding: 15px;
+  text-align: center;
+  border-radius: 5px;
+  margin-bottom: 20px;
+}
+
+.no-print label {
+  font-weight: bold;
+  font-size: 15px;
+}
+
+.no-print input {
+  width: 220px;
+  padding: 8px 10px;
+  border: 1px solid #999;
+  border-radius: 4px;
+  font-size: 14px;
+  margin-right: 10px;
+}
+
+.no-print input:focus {
+  outline: none;
+  border-color: #8b0000;
+  box-shadow: 0 0 4px rgba(139, 0, 0, 0.5);
+}
+
+/* ===========================
+   BUTTONS
+=========================== */
+
+button {
+  padding: 8px 18px;
+  border: none;
+  color: white;
+  cursor: pointer;
+  border-radius: 4px;
+  font-weight: bold;
+  transition: 0.3s;
+}
+
+button:hover:not(:disabled) {
+  opacity: 0.9;
+  transform: translateY(-2px);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ===========================
+   TABLE
+=========================== */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+td,
+th {
+  border: 1px solid #000;
+  padding: 6px;
+  font-size: 12px;
+  word-break: break-word;
+}
+
+th {
+  background: #f2f2f2;
+}
+
+img {
+  max-width: 100%;
+}
+
+/* ===========================
+   BARCODE & QR
+=========================== */
+
+.barcode-section {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 15px;
+}
+
+/* ===========================
+   FOOTER
+=========================== */
+
+.footer {
+  margin-top: 15px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.footer h4 {
+  margin-bottom: 6px;
+}
+
+.footer ol {
+  padding-left: 18px;
+}
+
+.footer p {
+  text-align: center;
+  margin-top: 10px;
+}
+
+/* ===========================
+   MOBILE RESPONSIVE
+=========================== */
+
+@media screen and (max-width: 768px) {
+
+  .admit-card-container {
+    padding: 10px;
+    margin: 10px;
+  }
+
+  .no-print input {
+    width: 100%;
+    margin-bottom: 10px;
+    margin-right: 0;
+  }
+
+  .no-print button {
+    width: 100%;
+    margin-bottom: 10px;
+  }
+
+  td,
+  th {
+    font-size: 11px;
+    padding: 4px;
+  }
+
+  h1 {
+    font-size: 24px !important;
+  }
+
+  h2 {
+    font-size: 18px !important;
+  }
+
+  h3 {
+    font-size: 15px !important;
+  }
+
+  .barcode-section {
+    flex-direction: column;
+    gap: 20px;
+  }
+}
+
+/* ===========================
+   PRINT SETTINGS
+=========================== */
+
+@page {
+  size: A4;
+  margin: 10mm;
+}
+
+@media print {
+
+  body {
+    background: white;
+  }
+
+  .no-print,
+  button,
+  input {
+    display: none !important;
+  }
+
+  .admit-card-container {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    border: 2px solid #000;
+    box-shadow: none;
+  }
+
+  img {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  table {
+    page-break-inside: avoid;
+  }
+
+  tr {
+    page-break-inside: avoid;
+  }
+
+  .watermark-bg::before {
+    color: rgba(0, 0, 0, 0.05);
+  }
+}

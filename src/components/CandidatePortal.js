@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from "react";
 
-export default function CandidatePortal() {
+export default function CandidatePortal({ onBackToDashboard }) {
   const [portalMode, setPortalMode] = useState("admitCard"); // "admitCard", "register", "apply"
   const [notification, setNotification] = useState({ text: "", type: "" });
+  const [loadingApply, setLoadingApply] = useState(false);
 
   // --- 1. Admit Card Login State ---
   const [bsfRoll, setBsfRoll] = useState("");
@@ -69,7 +70,7 @@ export default function CandidatePortal() {
     setNotification({ text: "", type: "" });
 
     if (!bsfRoll.trim()) {
-      setNotification({ text: "Please enter your BSF Roll Number.", type: "error" });
+      setNotification({ text: "Please enter your Roll / Hall Ticket Number.", type: "error" });
       return;
     }
     if (!dobDay || !dobMonth || !dobYear) {
@@ -138,6 +139,7 @@ export default function CandidatePortal() {
   const handleApplySubmit = async (e) => {
     e.preventDefault();
     setNotification({ text: "", type: "" });
+    setLoadingApply(true);
 
     const submissionData = new FormData();
     Object.keys(formData).forEach((key) => {
@@ -160,75 +162,87 @@ export default function CandidatePortal() {
       }
     } catch (err) {
       setNotification({ text: "Server connection error during upload.", type: "error" });
+    } finally {
+      setLoadingApply(false);
     }
+  };
+
+  // --- Download Admit Card PDF (falls back to ZIP bundle if PDF endpoint is unavailable) ---
+  const handleDownloadAdmitCard = async () => {
+    const roll = encodeURIComponent((candidateData?.rollNumber || bsfRoll).trim());
+    try {
+      const res = await fetch(`${BASE_URL}/api/admitcard/download/${roll}`);
+      if (res.ok) {
+        const blob = await res.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${(candidateData?.rollNumber || bsfRoll).trim()}_AdmitCard.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(url);
+        return;
+      }
+    } catch (_) {
+      // Fallback to ZIP bundle endpoint
+    }
+    window.open(`${BASE_URL}/api/bundle/download-zip/${roll}`, "_blank");
   };
 
   return (
     <div style={{ backgroundColor: "#eef2f6", minHeight: "100vh", display: "flex", flexDirection: "column", fontFamily: "Arial, sans-serif" }}>
       
-      {/* 1. Official Government Top Strip */}
-      <div style={{ backgroundColor: "#0b2239", color: "#d9e2ec", fontSize: "11px", padding: "6px 24px", borderBottom: "1px solid #1a365d" }}>
-        <div style={{ maxWidth: "1200px", margin: "0 auto", display: "flex", justifyContent: "space-between", fontWeight: "bold", letterSpacing: "0.5px" }}>
-          <span>🇮🇳 भारत सरकार | GOVERNMENT OF INDIA</span>
-          <span>गृह मंत्रालय | MINISTRY OF HOME AFFAIRS</span>
+      {/* 1. Portal Top Bar */}
+      <div style={{ backgroundColor: "#0b2239", color: "#d9e2ec", fontSize: "11.5px", padding: "8px 24px", borderBottom: "1px solid #1a365d" }}>
+        <div style={{ maxWidth: "1200px", margin: "0 auto", display: "flex", justifyContent: "space-between", alignItems: "center", fontWeight: "bold", letterSpacing: "0.4px" }}>
+          <span>EXAM MANAGEMENT SYSTEM — CANDIDATE PORTAL</span>
+          <button
+            type="button"
+            onClick={onBackToDashboard || (() => (window.location.href = "/admin"))}
+            style={{ background: "#1e4976", color: "#ffffff", border: "1px solid #336699", borderRadius: "4px", padding: "4px 10px", fontSize: "11px", fontWeight: "bold", cursor: "pointer" }}
+          >
+            Admin Dashboard →
+          </button>
         </div>
       </div>
 
-      {/* 2. Official Portal Main Header */}
-      <header style={{ backgroundColor: "#ffffff", borderBottom: "1px solid #cfd8dc", padding: "14px 24px" }}>
-        <div style={{ maxWidth: "1200px", margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+      {/* 2. Portal Main Header */}
+      <header style={{ backgroundColor: "#ffffff", borderBottom: "1px solid #cfd8dc", padding: "16px 24px" }}>
+        <div style={{ maxWidth: "1200px", margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "16px" }}>
           
-          {/* Left: National Emblem */}
-          <div style={{ display: "flex", alignItems: "center", gap: "10px", width: "240px" }}>
-            <img
-              src="/india.jpg"
-              alt="National Emblem"
-              style={{ height: "65px", width: "auto", objectFit: "contain" }}
-              onError={(e) => {
-                e.target.onerror = null;
-                e.target.src = "https://upload.wikimedia.org/wikipedia/commons/5/55/Emblem_of_India.svg";
-              }}
-            />
+          {/* Left: System Badge */}
+          <div style={{ display: "flex", alignItems: "center", gap: "10px", width: "220px" }}>
+            <div style={{ width: "48px", height: "48px", borderRadius: "10px", background: "linear-gradient(135deg, #0d47a1, #1976d2)", color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "900", fontSize: "18px" }}>
+              EMS
+            </div>
             <div>
-              <div style={{ fontSize: "10.5px", fontWeight: "bold", color: "#455a64" }}>सत्यमेव जयते</div>
-              <div style={{ fontSize: "12px", fontWeight: "800", color: "#1a252f" }}>GOVERNMENT OF INDIA</div>
+              <div style={{ fontSize: "11px", fontWeight: "bold", color: "#455a64" }}>ONLINE PORTAL</div>
+              <div style={{ fontSize: "12px", fontWeight: "800", color: "#1a252f" }}>CANDIDATE DESK</div>
             </div>
           </div>
 
-          {/* Center: Bilingual BSF Portal Title */}
+          {/* Center: Portal Title */}
           <div style={{ textAlign: "center", flex: 1 }}>
-            <h1 style={{ fontSize: "27px", fontWeight: "900", margin: 0, color: "#0d233a", letterSpacing: "0.5px" }}>
-              सीमा सुरक्षा बल
+            <h1 style={{ fontSize: "24px", fontWeight: "900", margin: 0, color: "#0d233a", letterSpacing: "0.5px" }}>
+              EXAM MANAGEMENT SYSTEM
             </h1>
-            <h2 style={{ fontSize: "22px", fontWeight: "900", margin: "2px 0 0 0", color: "#0d233a", letterSpacing: "1px" }}>
-              BORDER SECURITY FORCE
-            </h2>
-            <div style={{ fontSize: "11.5px", color: "#b71c1c", fontWeight: "bold", marginTop: "3px", letterSpacing: "0.6px" }}>
-              RECRUITMENT & EXAMINATION PORTAL – 2026
+            <div style={{ fontSize: "11.5px", color: "#1565c0", fontWeight: "bold", marginTop: "4px", letterSpacing: "0.6px" }}>
+              ONLINE APPLICATION & ADMIT CARD PORTAL – 2026 (ACADEMIC / DEMO PROJECT)
             </div>
           </div>
 
-          {/* Right: BSF Emblem */}
-          <div style={{ display: "flex", justifyContent: "flex-end", width: "240px" }}>
-            <img
-              src="/bsf_logo.jpg"
-              alt="BSF Emblem"
-              style={{ height: "70px", width: "auto", objectFit: "contain" }}
-              onError={(e) => {
-                e.target.onerror = null;
-                e.target.src = "https://upload.wikimedia.org/wikipedia/commons/e/e0/Border_Security_Force_Logo.png";
-              }}
-            />
+          {/* Right: Status Pill */}
+          <div style={{ display: "flex", justifyContent: "flex-end", width: "220px" }}>
+            <span style={{ background: "#e3f2fd", color: "#0d47a1", border: "1px solid #bbdefb", padding: "6px 12px", borderRadius: "16px", fontSize: "11px", fontWeight: "bold" }}>
+              Spring Boot + React
+            </span>
           </div>
         </div>
       </header>
 
-      {/* 3. Official Indian Tricolor Divider */}
-      <div style={{ height: "4px", display: "flex", width: "100%" }}>
-        <div style={{ flex: 1, backgroundColor: "#FF9933" }} />
-        <div style={{ flex: 1, backgroundColor: "#FFFFFF" }} />
-        <div style={{ flex: 1, backgroundColor: "#138808" }} />
-      </div>
+      {/* 3. Accent Divider */}
+      <div style={{ height: "4px", background: "linear-gradient(90deg, #0d47a1, #1976d2, #42a5f5)", width: "100%" }} />
 
       {/* 4. Center Login & Apply Box */}
       <main style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: "36px 14px" }}>
@@ -305,11 +319,11 @@ export default function CandidatePortal() {
               <form onSubmit={handleAdmitCardLogin}>
                 <div style={{ marginBottom: "14px" }}>
                   <label style={{ display: "block", fontSize: "12.5px", color: "#333", fontWeight: "bold", marginBottom: "5px" }}>
-                    BSF Roll Number:
+                    Roll / Hall Ticket Number:
                   </label>
                   <input
                     type="text"
-                    placeholder="Enter BSF Roll Number"
+                    placeholder="Enter Roll Number (e.g. RL700001)"
                     value={bsfRoll}
                     onChange={(e) => setBsfRoll(e.target.value)}
                     style={{ width: "100%", padding: "9px 11px", fontSize: "13px", border: "1px solid #ced4da", borderRadius: "4px", boxSizing: "border-box" }}
@@ -416,14 +430,23 @@ export default function CandidatePortal() {
                 </tbody>
               </table>
 
-              <div style={{ display: "flex", gap: "10px", justifyContent: "center", marginTop: "24px" }}>
+              <div style={{ display: "flex", gap: "10px", justifyContent: "center", marginTop: "24px", flexWrap: "wrap" }}>
                 <button
-                  onClick={() => window.open(`${BASE_URL}/api/admitcard/download/${encodeURIComponent(bsfRoll.trim())}`, "_blank")}
+                  type="button"
+                  onClick={handleDownloadAdmitCard}
                   style={{ backgroundColor: "#2e7d32", color: "#fff", border: "none", padding: "10px 20px", borderRadius: "5px", fontWeight: "bold", cursor: "pointer" }}
                 >
                   📥 Download Admit Card (PDF)
                 </button>
                 <button
+                  type="button"
+                  onClick={() => window.print()}
+                  style={{ backgroundColor: "#1565c0", color: "#fff", border: "none", padding: "10px 20px", borderRadius: "5px", fontWeight: "bold", cursor: "pointer" }}
+                >
+                  🖨️ Print Summary
+                </button>
+                <button
+                  type="button"
                   onClick={() => {
                     setCandidateData(null);
                     generateCaptcha();
@@ -614,9 +637,9 @@ export default function CandidatePortal() {
                   </div>
 
                   <div style={{ display: "flex", justifyContent: "space-between", marginTop: "22px" }}>
-                    <button onClick={() => setStep(2)} style={{ backgroundColor: "#78909c", color: "#fff", border: "none", borderRadius: "5px", padding: "10px 20px", fontWeight: "bold", cursor: "pointer" }}>← Back</button>
-                    <button onClick={handleApplySubmit} style={{ background: "linear-gradient(135deg, #2e7d32, #1b5e20)", color: "#fff", border: "none", padding: "10px 24px", borderRadius: "5px", cursor: "pointer", fontWeight: "bold" }}>
-                      Confirm & Submit Application
+                    <button type="button" onClick={() => setStep(2)} style={{ backgroundColor: "#78909c", color: "#fff", border: "none", borderRadius: "5px", padding: "10px 20px", fontWeight: "bold", cursor: "pointer" }}>← Back</button>
+                    <button type="button" onClick={handleApplySubmit} disabled={loadingApply} style={{ background: "linear-gradient(135deg, #2e7d32, #1b5e20)", color: "#fff", border: "none", padding: "10px 24px", borderRadius: "5px", cursor: "pointer", fontWeight: "bold", opacity: loadingApply ? 0.7 : 1 }}>
+                      {loadingApply ? "Submitting..." : "Confirm & Submit Application"}
                     </button>
                   </div>
                 </div>
@@ -631,9 +654,9 @@ export default function CandidatePortal() {
                     {submittedAppNo}
                   </div>
                   <p style={{ color: "#78909c", fontSize: "12px", marginTop: "12px" }}>
-                    Your application has been stored. Once approved by the administrator, your official BSF Roll Number will be assigned.
+                    Your application has been stored. Once approved by the administrator, your Roll Number will be assigned.
                   </p>
-                  <button onClick={() => { setStep(1); setSubmittedAppNo(""); setPortalMode("admitCard"); }} style={{ backgroundColor: "#1565c0", color: "#ffffff", border: "none", borderRadius: "5px", padding: "10px 28px", fontWeight: "bold", cursor: "pointer", marginTop: "10px" }}>
+                  <button type="button" onClick={() => { setStep(1); setSubmittedAppNo(""); setPortalMode("admitCard"); }} style={{ backgroundColor: "#1565c0", color: "#ffffff", border: "none", borderRadius: "5px", padding: "10px 28px", fontWeight: "bold", cursor: "pointer", marginTop: "10px" }}>
                     Return to Login
                   </button>
                 </div>
@@ -643,16 +666,13 @@ export default function CandidatePortal() {
         </div>
       </main>
 
-      {/* 5. Official Government Footer */}
+      {/* 5. Portal Footer */}
       <footer style={{ backgroundColor: "#ffffff", borderTop: "1px solid #cfd8dc", padding: "16px 20px", textAlign: "center", marginTop: "auto" }}>
         <div style={{ fontSize: "12px", fontWeight: "600", color: "#37474f" }}>
-          <span>Website Policies</span> | <span>Terms & Conditions</span> | <span>Helpdesk: 011-24364851</span> | <span>Contact Us</span>
+          Exam Management System — Online Candidate &amp; Admit Card Portal
         </div>
         <p style={{ margin: "4px 0 0 0", fontSize: "11px", color: "#607d8b" }}>
-          Content Owned & Provided by Directorate General Border Security Force, Ministry of Home Affairs, Government of India.
-        </p>
-        <p style={{ margin: "2px 0 0 0", fontSize: "10.5px", color: "#90a4ae" }}>
-          Designed and Maintained for Central Armed Police Forces Recruitment Examination.
+          Academic / Demo Project built with Spring Boot &amp; React. Not affiliated with any government agency.
         </p>
       </footer>
     </div>

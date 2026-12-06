@@ -77,7 +77,22 @@ const BASE_URL = "https://exam-management-backend-5s1p.onrender.com";
           </div>
         )}
 
-        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "10px" }} className="no-print">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }} className="no-print">
+          <button
+            type="button"
+            onClick={() => (window.location.href = "/candidate")}
+            style={{
+              background: "#ffffff",
+              color: "#0d47a1",
+              border: "1px solid #90caf9",
+              padding: "9px 16px",
+              borderRadius: "6px",
+              fontWeight: "bold",
+              cursor: "pointer",
+            }}
+          >
+            Candidate Portal →
+          </button>
           <button
             onClick={() => window.print()}
             style={{
@@ -97,46 +112,36 @@ const BASE_URL = "https://exam-management-backend-5s1p.onrender.com";
 
         {/* Printable Colorful Card */}
         <div id="admit-card" style={styles.cardContainer}>
-          {/* Header Row with Logos */}
+          {/* Header Row */}
           <div style={styles.headerGrid}>
-            <div style={{ textAlign: "center" }}>
-              <img
-                src={`${BASE_URL}/logo/india.png`}
-                alt="Emblem"
-                style={{ width: "55px", height: "65px", objectFit: "contain" }}
-                onError={(e) => {
-                  e.target.src = "https://upload.wikimedia.org/wikipedia/commons/5/55/Emblem_of_India.svg";
-                }}
-              />
+            <div style={{ display: "flex", justifyContent: "center" }}>
+              <div style={{ width: "52px", height: "52px", borderRadius: "10px", background: "linear-gradient(135deg, #0d47a1, #1976d2)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "900", fontSize: "16px" }}>
+                EMS
+              </div>
             </div>
 
             <div style={{ textAlign: "center" }}>
               <p style={{ fontSize: "11px", margin: 0, fontWeight: "bold", color: "#37474f", letterSpacing: "0.5px" }}>
-                GOVERNMENT OF INDIA
+                EXAM MANAGEMENT SYSTEM
               </p>
               <p style={{ fontSize: "11px", margin: "1px 0", fontWeight: "bold", color: "#455a64" }}>
-                MINISTRY OF HOME AFFAIRS
+                EXAMINATION &amp; ADMIT CARD PORTAL (DEMO)
               </p>
               <h2 style={{ color: "#b71c1c", margin: "4px 0", fontSize: "17.5px", fontWeight: "900", letterSpacing: "0.5px" }}>
-                DIRECTORATE GENERAL BORDER SECURITY FORCE
+                CENTRAL EXAMINATION BOARD
               </h2>
               <h4 style={{ margin: "2px 0", fontSize: "12px", color: "#263238", fontWeight: "700" }}>
-                CONSTABLE (GENERAL DUTY) RECRUITMENT EXAMINATION – 2026
+                RECRUITMENT &amp; ASSESSMENT EXAMINATION – 2026
               </h4>
               <div style={styles.admitBadge}>
                 ADMIT CARD
               </div>
             </div>
 
-            <div style={{ textAlign: "center" }}>
-              <img
-                src={`${BASE_URL}/logo/bsf_logo.png`}
-                alt="BSF Logo"
-                style={{ width: "55px", height: "65px", objectFit: "contain" }}
-                onError={(e) => {
-                  e.target.src = "https://upload.wikimedia.org/wikipedia/commons/e/e0/Border_Security_Force_Logo.png";
-                }}
-              />
+            <div style={{ display: "flex", justifyContent: "center" }}>
+              <div style={{ width: "52px", height: "52px", borderRadius: "50%", border: "2px solid #0d47a1", color: "#0d47a1", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "900", fontSize: "11px" }}>
+                2026
+              </div>
             </div>
           </div>
 
@@ -323,7 +328,7 @@ const BASE_URL = "https://exam-management-backend-5s1p.onrender.com";
 
             <div style={{ textAlign: "center" }}>
               <p style={{ margin: 0, fontWeight: "900", fontSize: "13px", color: "#0d47a1" }}>Controller of Exam</p>
-              <small style={{ color: "#546e7a", fontWeight: "600" }}>Authorized Signatory (BSF)</small>
+              <small style={{ color: "#546e7a", fontWeight: "600" }}>Authorized Signatory (EMS)</small>
             </div>
           </div>
 

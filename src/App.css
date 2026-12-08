@@ -190,6 +190,66 @@ button:disabled {
 }
 
 /* ===========================
+   ANIMATED CARD BORDERS
+=========================== */
+
+@keyframes cardBorderSpin {
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+.animated-border-card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  z-index: 0;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: 0 10px 28px rgba(13, 71, 161, 0.14),
+    0 0 18px rgba(56, 189, 248, 0.22) !important;
+}
+
+.animated-border-card::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 260%;
+  height: 260%;
+  background: conic-gradient(
+    from 0deg,
+    #ff9933 0deg,
+    #f59e0b 60deg,
+    #38bdf8 120deg,
+    #1d4ed8 180deg,
+    #138808 240deg,
+    #38bdf8 300deg,
+    #ff9933 360deg
+  );
+  animation: cardBorderSpin 4.5s linear infinite;
+  pointer-events: none;
+  z-index: -2;
+}
+
+.animated-border-card::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 9px;
+  background: #ffffff;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.animated-border-card--soft::after {
+  background: #f8faff;
+}
+
+/* ===========================
    TABLE
 =========================== */
 

@@ -113,7 +113,7 @@ export default function AdminLogin({ onLoginSuccess }) {
 
       {/* 4. Center Admin Login Card */}
       <main style={styles.main}>
-        <div style={styles.card}>
+        <div className="animated-border-card" style={styles.card}>
           <h2 style={styles.title}>ADMIN LOGIN</h2>
           <p style={styles.subtitle}>
             Sign in with your administrator account (`admin`) to manage applications, centers, roll numbers, and admit cards.

@@ -58,7 +58,7 @@ export default function Home({ standalone = false, onNavigateMode }) {
         </div>
       )}
 
-      <div style={styles.heroBox}>
+      <div className="animated-border-card animated-border-card--soft" style={styles.heroBox}>
         <h3 style={{ margin: "0 0 6px 0", color: "#0d233a", fontSize: "18px" }}>
           Welcome to the Recruitment &amp; Exam Automation Portal
         </h3>

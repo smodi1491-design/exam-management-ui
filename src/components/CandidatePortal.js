@@ -590,7 +590,10 @@ export default function CandidatePortal({ onBackToDashboard }) {
 
       {/* 4. Center Portal Card */}
       <main style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: "32px 14px" }}>
-        <div style={{ backgroundColor: "#ffffff", borderRadius: "12px", boxShadow: "0 6px 20px rgba(0,0,0,0.08)", width: "100%", maxWidth: wideCard ? "800px" : "520px", padding: "24px 28px", boxSizing: "border-box", border: "1px solid #dbe2ea" }}>
+        <div
+          className="animated-border-card"
+          style={{ backgroundColor: "#ffffff", borderRadius: "12px", boxShadow: "0 6px 20px rgba(0,0,0,0.08)", width: "100%", maxWidth: wideCard ? "800px" : "520px", padding: "24px 28px", boxSizing: "border-box", border: "1px solid #dbe2ea" }}
+        >
           
           {/* Top Switcher Tabs */}
           <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginBottom: "12px", borderBottom: "1px solid #e0e0e0", paddingBottom: "10px" }}>

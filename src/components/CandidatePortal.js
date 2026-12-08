@@ -38,11 +38,17 @@ export default function CandidatePortal({ onBackToDashboard }) {
   const [candidateData, setCandidateData] = useState(null);
   const [loadingAdmit, setLoadingAdmit] = useState(false);
 
-  // --- 2. Candidate Email Login State ---
+  // --- 2. Candidate Email Login & Forgot Password State ---
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [loggedUser, setLoggedUser] = useState(null);
   const [loadingUserLogin, setLoadingUserLogin] = useState(false);
+  const [forgotMode, setForgotMode] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotMobile, setForgotMobile] = useState("");
+  const [forgotNewPassword, setForgotNewPassword] = useState("");
+  const [forgotConfirmPassword, setForgotConfirmPassword] = useState("");
+  const [loadingForgot, setLoadingForgot] = useState(false);
 
   // --- 3. Registration State ---
   const [regFullName, setRegFullName] = useState("");
@@ -104,6 +110,9 @@ export default function CandidatePortal({ onBackToDashboard }) {
     setNotification({ text: "", type: "" });
     if (mode !== "admitCard") {
       setCandidateData(null);
+    }
+    if (mode !== "login") {
+      setForgotMode(false);
     }
   };
 
@@ -212,6 +221,41 @@ export default function CandidatePortal({ onBackToDashboard }) {
       }
     } catch (err) {
       setNotification({ text: "Server connection failed.", type: "error" });
+    }
+  };
+
+  // --- Forgot Password Submission ---
+  const handleForgotPassword = async (e) => {
+    e.preventDefault();
+    setNotification({ text: "", type: "" });
+    if (forgotNewPassword !== forgotConfirmPassword) {
+      setNotification({ text: "New password and Confirm password do not match.", type: "error" });
+      return;
+    }
+    setLoadingForgot(true);
+    try {
+      const res = await fetch(`${BASE_URL}/api/auth/forgot-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: forgotEmail.trim(),
+          mobileNumber: forgotMobile.trim(),
+          newPassword: forgotNewPassword,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || "Could not reset password.");
+      }
+      setNotification({ text: data.message, type: "success" });
+      setLoginEmail(forgotEmail.trim());
+      setForgotMode(false);
+      setForgotNewPassword("");
+      setForgotConfirmPassword("");
+    } catch (err) {
+      setNotification({ text: err.message, type: "error" });
+    } finally {
+      setLoadingForgot(false);
     }
   };
 
@@ -658,10 +702,10 @@ export default function CandidatePortal({ onBackToDashboard }) {
             </div>
           )}
 
-          {/* VIEW 2B: Candidate Email/Password Login */}
+          {/* VIEW 2B: Candidate Email/Password Login + Forgot Password */}
           {portalMode === "login" && (
             <div>
-              {!loggedUser ? (
+              {!loggedUser && !forgotMode ? (
                 <>
                   <h3 style={{ fontSize: "21px", fontWeight: "bold", textAlign: "center", margin: "0 0 4px 0", color: "#212529" }}>
                     CANDIDATE ACCOUNT LOGIN
@@ -699,6 +743,103 @@ export default function CandidatePortal({ onBackToDashboard }) {
                     <div style={{ textAlign: "center" }}>
                       <button type="submit" disabled={loadingUserLogin} style={{ backgroundColor: "#1565c0", color: "#fff", border: "none", borderRadius: "5px", padding: "10px 30px", fontSize: "14px", fontWeight: "bold", cursor: "pointer" }}>
                         {loadingUserLogin ? "Signing in..." : "Sign In"}
+                      </button>
+                    </div>
+                  </form>
+                  <div style={{ textAlign: "center", marginTop: "14px" }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNotification({ text: "", type: "" });
+                        setForgotEmail(loginEmail);
+                        setForgotMode(true);
+                      }}
+                      style={{ background: "none", border: "none", color: "#1565c0", fontSize: "12.5px", fontWeight: "bold", cursor: "pointer", textDecoration: "underline" }}
+                    >
+                      Forgot Password?
+                    </button>
+                  </div>
+                </>
+              ) : !loggedUser && forgotMode ? (
+                <>
+                  <h3 style={{ fontSize: "20px", fontWeight: "bold", textAlign: "center", margin: "0 0 4px 0", color: "#0d233a" }}>
+                    RESET CANDIDATE PASSWORD
+                  </h3>
+                  <p style={{ fontSize: "12.5px", textAlign: "center", color: "#5f6c7b", margin: "0 0 16px 0" }}>
+                    Verify your registered email and mobile number to set a new password
+                  </p>
+                  <form onSubmit={handleForgotPassword}>
+                    <div style={{ marginBottom: "12px" }}>
+                      <label style={{ display: "block", fontSize: "12.5px", color: "#333", fontWeight: "bold", marginBottom: "5px" }}>
+                        Registered Email:
+                      </label>
+                      <input
+                        type="email"
+                        required
+                        placeholder="name@example.com"
+                        value={forgotEmail}
+                        onChange={(e) => setForgotEmail(e.target.value)}
+                        style={{ width: "100%", padding: "9px 11px", fontSize: "13px", border: "1px solid #ced4da", borderRadius: "4px", boxSizing: "border-box" }}
+                      />
+                    </div>
+                    <div style={{ marginBottom: "12px" }}>
+                      <label style={{ display: "block", fontSize: "12.5px", color: "#333", fontWeight: "bold", marginBottom: "5px" }}>
+                        Registered Mobile Number:
+                      </label>
+                      <input
+                        type="tel"
+                        required
+                        placeholder="10-digit registered mobile"
+                        value={forgotMobile}
+                        onChange={(e) => setForgotMobile(e.target.value)}
+                        style={{ width: "100%", padding: "9px 11px", fontSize: "13px", border: "1px solid #ced4da", borderRadius: "4px", boxSizing: "border-box" }}
+                      />
+                    </div>
+                    <div style={{ marginBottom: "12px" }}>
+                      <label style={{ display: "block", fontSize: "12.5px", color: "#333", fontWeight: "bold", marginBottom: "5px" }}>
+                        New Password (min 6 chars):
+                      </label>
+                      <input
+                        type="password"
+                        required
+                        minLength={6}
+                        placeholder="Enter new password"
+                        value={forgotNewPassword}
+                        onChange={(e) => setForgotNewPassword(e.target.value)}
+                        style={{ width: "100%", padding: "9px 11px", fontSize: "13px", border: "1px solid #ced4da", borderRadius: "4px", boxSizing: "border-box" }}
+                      />
+                    </div>
+                    <div style={{ marginBottom: "16px" }}>
+                      <label style={{ display: "block", fontSize: "12.5px", color: "#333", fontWeight: "bold", marginBottom: "5px" }}>
+                        Confirm New Password:
+                      </label>
+                      <input
+                        type="password"
+                        required
+                        minLength={6}
+                        placeholder="Re-enter new password"
+                        value={forgotConfirmPassword}
+                        onChange={(e) => setForgotConfirmPassword(e.target.value)}
+                        style={{ width: "100%", padding: "9px 11px", fontSize: "13px", border: "1px solid #ced4da", borderRadius: "4px", boxSizing: "border-box" }}
+                      />
+                    </div>
+                    <div style={{ display: "flex", gap: "10px", justifyContent: "center" }}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setForgotMode(false);
+                          setNotification({ text: "", type: "" });
+                        }}
+                        style={{ backgroundColor: "#78909c", color: "#fff", border: "none", borderRadius: "5px", padding: "10px 18px", fontSize: "13px", fontWeight: "bold", cursor: "pointer" }}
+                      >
+                        ← Back to Sign In
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={loadingForgot}
+                        style={{ backgroundColor: "#2e7d32", color: "#fff", border: "none", borderRadius: "5px", padding: "10px 22px", fontSize: "13.5px", fontWeight: "bold", cursor: "pointer" }}
+                      >
+                        {loadingForgot ? "Resetting..." : "Reset Password"}
                       </button>
                     </div>
                   </form>

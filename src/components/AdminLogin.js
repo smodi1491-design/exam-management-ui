@@ -151,13 +151,20 @@ export default function AdminLogin({ onLoginSuccess }) {
             </button>
           </form>
 
-          <div style={styles.footerLink}>
+          <div style={{ ...styles.footerLink, display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px" }}>
+            <button
+              type="button"
+              onClick={() => (window.history.length > 1 ? window.history.back() : (window.location.href = "/candidate"))}
+              style={styles.linkBtn}
+            >
+              ← Back
+            </button>
             <button
               type="button"
               onClick={() => (window.location.href = "/candidate")}
               style={styles.linkBtn}
             >
-              ← Go to Candidate Portal
+              Candidate Portal →
             </button>
           </div>
         </div>

@@ -105,7 +105,12 @@ export default function CandidatePortal({ onBackToDashboard }) {
     generateCaptcha();
   }, []);
 
+  const [modeHistory, setModeHistory] = useState([]);
+
   const switchMode = (mode) => {
+    if (mode !== portalMode) {
+      setModeHistory((prev) => [...prev, portalMode]);
+    }
     setPortalMode(mode);
     setNotification({ text: "", type: "" });
     if (mode !== "admitCard") {
@@ -113,6 +118,37 @@ export default function CandidatePortal({ onBackToDashboard }) {
     }
     if (mode !== "login") {
       setForgotMode(false);
+    }
+  };
+
+  const handleBack = () => {
+    setNotification({ text: "", type: "" });
+    if (forgotMode) {
+      setForgotMode(false);
+      return;
+    }
+    if (candidateData) {
+      setCandidateData(null);
+      return;
+    }
+    if (portalMode === "apply" && step > 1) {
+      setStep(step - 1);
+      return;
+    }
+    if (modeHistory.length > 0) {
+      const prevMode = modeHistory[modeHistory.length - 1];
+      setModeHistory((prev) => prev.slice(0, -1));
+      setPortalMode(prevMode);
+      return;
+    }
+    if (portalMode !== "home") {
+      setPortalMode("home");
+      return;
+    }
+    if (window.history.length > 1) {
+      window.history.back();
+    } else {
+      window.location.href = "/";
     }
   };
 
@@ -489,7 +525,7 @@ export default function CandidatePortal({ onBackToDashboard }) {
         <div style={{ backgroundColor: "#ffffff", borderRadius: "12px", boxShadow: "0 6px 20px rgba(0,0,0,0.08)", width: "100%", maxWidth: wideCard ? "800px" : "520px", padding: "24px 28px", boxSizing: "border-box", border: "1px solid #dbe2ea" }}>
           
           {/* Top Switcher Tabs */}
-          <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginBottom: "20px", borderBottom: "1px solid #e0e0e0", paddingBottom: "10px" }}>
+          <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginBottom: "12px", borderBottom: "1px solid #e0e0e0", paddingBottom: "10px" }}>
             {[
               { id: "home", label: "Home & Notices" },
               { id: "admitCard", label: "Admit Card Login" },
@@ -519,6 +555,62 @@ export default function CandidatePortal({ onBackToDashboard }) {
                 </button>
               );
             })}
+          </div>
+
+          {/* Universal Back & Main Page Bar */}
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", marginBottom: "16px" }}>
+            <button
+              type="button"
+              onClick={handleBack}
+              style={{
+                padding: "6px 12px",
+                background: "#eef2f7",
+                color: "#0b2e59",
+                border: "1px solid #cbd5e1",
+                borderRadius: "4px",
+                cursor: "pointer",
+                fontSize: "12px",
+                fontWeight: "bold",
+              }}
+            >
+              ← Back
+            </button>
+            <div style={{ display: "flex", gap: "8px" }}>
+              {portalMode !== "home" && (
+                <button
+                  type="button"
+                  onClick={() => switchMode("home")}
+                  style={{
+                    padding: "6px 12px",
+                    background: "#ffffff",
+                    color: "#0b2e59",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: "4px",
+                    cursor: "pointer",
+                    fontSize: "12px",
+                    fontWeight: "bold",
+                  }}
+                >
+                  🏠 Main Page
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => (window.location.href = "/")}
+                style={{
+                  padding: "6px 12px",
+                  background: "#ffffff",
+                  color: "#475569",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: "4px",
+                  cursor: "pointer",
+                  fontSize: "12px",
+                  fontWeight: "bold",
+                }}
+              >
+                Admin Login
+              </button>
+            </div>
           </div>
 
           {notification.text && (

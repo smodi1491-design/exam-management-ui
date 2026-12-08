@@ -83,9 +83,25 @@ export default function AdminPage() {
         }}
       >
         <span style={{ fontWeight: "bold", fontSize: "13px", letterSpacing: "0.4px" }}>
-          EMS ADMIN PORTAL — SIGNED IN AS ADMINISTRATOR
+          BSF ADMIN PORTAL — SIGNED IN AS ADMINISTRATOR
         </span>
         <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+          <button
+            type="button"
+            onClick={() => (window.history.length > 1 ? window.history.back() : (window.location.href = "/candidate"))}
+            style={{
+              background: "#1e4976",
+              color: "#ffffff",
+              border: "1px solid #336699",
+              padding: "5px 12px",
+              borderRadius: "4px",
+              fontSize: "12px",
+              fontWeight: "bold",
+              cursor: "pointer",
+            }}
+          >
+            ← Back
+          </button>
           <button
             type="button"
             onClick={() => (window.location.href = "/candidate")}

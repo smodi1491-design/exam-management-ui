@@ -38,9 +38,16 @@ export default function Home({ standalone = false, onNavigateMode }) {
   return (
     <div style={standalone ? { maxWidth: "840px", margin: "28px auto", padding: "0 16px", fontFamily: "Arial, sans-serif" } : {}}>
       {standalone && (
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px", flexWrap: "wrap", gap: "8px" }}>
           <h2 style={{ margin: 0, color: "#0d233a" }}>BSF Recruitment &amp; Examination Portal</h2>
           <div style={{ display: "flex", gap: "8px" }}>
+            <button
+              type="button"
+              onClick={() => (window.history.length > 1 ? window.history.back() : (window.location.href = "/candidate"))}
+              style={styles.btnOutline}
+            >
+              ← Back
+            </button>
             <button type="button" onClick={() => (window.location.href = "/candidate")} style={styles.btnPrimary}>
               Candidate Portal
             </button>

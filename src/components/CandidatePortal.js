@@ -59,12 +59,10 @@ export default function CandidatePortal({ onBackToDashboard }) {
   const [regMobileOtp, setRegMobileOtp] = useState("");
   const [emailOtpSent, setEmailOtpSent] = useState(false);
   const [emailVerified, setEmailVerified] = useState(false);
-  const [emailOtpPreview, setEmailOtpPreview] = useState("");
   const [sendingEmailOtp, setSendingEmailOtp] = useState(false);
   const [verifyingEmailOtp, setVerifyingEmailOtp] = useState(false);
   const [mobileOtpSent, setMobileOtpSent] = useState(false);
   const [mobileVerified, setMobileVerified] = useState(false);
-  const [mobileOtpPreview, setMobileOtpPreview] = useState("");
   const [sendingMobileOtp, setSendingMobileOtp] = useState(false);
   const [verifyingMobileOtp, setVerifyingMobileOtp] = useState(false);
   const [regSuccess, setRegSuccess] = useState(false);
@@ -309,7 +307,6 @@ export default function CandidatePortal({ onBackToDashboard }) {
       setMobileOtpSent(false);
       setMobileVerified(false);
       setRegEmailOtp("");
-      setEmailOtpPreview(data.deliveryMode === "PORTAL_DEMO" ? data.otp : "");
       setNotification({ text: data.message, type: "success" });
     } catch (err) {
       setNotification({ text: err.message, type: "error" });
@@ -336,7 +333,6 @@ export default function CandidatePortal({ onBackToDashboard }) {
         throw new Error(data.message || "Email OTP verification failed.");
       }
       setEmailVerified(true);
-      setEmailOtpPreview("");
       setNotification({ text: data.message, type: "success" });
     } catch (err) {
       setEmailVerified(false);
@@ -372,7 +368,6 @@ export default function CandidatePortal({ onBackToDashboard }) {
       setMobileOtpSent(true);
       setMobileVerified(false);
       setRegMobileOtp("");
-      setMobileOtpPreview(data.deliveryMode === "PORTAL_DEMO" ? data.otp : "");
       setNotification({ text: data.message, type: "success" });
     } catch (err) {
       setNotification({ text: err.message, type: "error" });
@@ -399,7 +394,6 @@ export default function CandidatePortal({ onBackToDashboard }) {
         throw new Error(data.message || "Mobile OTP verification failed.");
       }
       setMobileVerified(true);
-      setMobileOtpPreview("");
       setNotification({ text: data.message, type: "success" });
     } catch (err) {
       setMobileVerified(false);
@@ -456,10 +450,8 @@ export default function CandidatePortal({ onBackToDashboard }) {
         setRegMobileOtp("");
         setEmailOtpSent(false);
         setEmailVerified(false);
-        setEmailOtpPreview("");
         setMobileOtpSent(false);
         setMobileVerified(false);
-        setMobileOtpPreview("");
       } else {
         setNotification({ text: data.message || "Registration failed", type: "error" });
       }
@@ -1232,10 +1224,8 @@ export default function CandidatePortal({ onBackToDashboard }) {
                         setRegEmail(e.target.value);
                         setEmailOtpSent(false);
                         setEmailVerified(false);
-                        setEmailOtpPreview("");
                         setMobileOtpSent(false);
                         setMobileVerified(false);
-                        setMobileOtpPreview("");
                         setRegSuccess(false);
                       }}
                       style={{ flex: 1, padding: "9px 11px", fontSize: "13px", border: "1px solid #ced4da", borderRadius: "4px", boxSizing: "border-box" }}
@@ -1261,11 +1251,9 @@ export default function CandidatePortal({ onBackToDashboard }) {
 
                   {emailOtpSent && !emailVerified && (
                     <div style={{ marginTop: "8px", padding: "10px", backgroundColor: "#f8faff", border: "1px solid #bbdefb", borderRadius: "6px" }}>
-                      {emailOtpPreview && (
-                        <div style={{ marginBottom: "8px", padding: "6px 8px", backgroundColor: "#fff8e1", border: "1px solid #ffe082", borderRadius: "4px", fontSize: "11.5px", color: "#795548" }}>
-                          Portal Gmail OTP (no SMTP server configured): <strong>{emailOtpPreview}</strong>
-                        </div>
-                      )}
+                      <div style={{ fontSize: "11.5px", color: "#0d47a1", marginBottom: "6px", fontWeight: "bold" }}>
+                        Check your Gmail inbox and enter the 6-digit OTP sent to {regEmail.trim()}:
+                      </div>
                       <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
                         <input
                           type="text"
@@ -1303,7 +1291,6 @@ export default function CandidatePortal({ onBackToDashboard }) {
                         setRegMobile(e.target.value);
                         setMobileOtpSent(false);
                         setMobileVerified(false);
-                        setMobileOtpPreview("");
                         setRegSuccess(false);
                       }}
                       style={{ flex: 1, padding: "9px 11px", fontSize: "13px", border: "1px solid #ced4da", borderRadius: "4px", boxSizing: "border-box" }}
@@ -1329,11 +1316,9 @@ export default function CandidatePortal({ onBackToDashboard }) {
 
                   {mobileOtpSent && !mobileVerified && (
                     <div style={{ marginTop: "8px", padding: "10px", backgroundColor: "#f8faff", border: "1px solid #bbdefb", borderRadius: "6px" }}>
-                      {mobileOtpPreview && (
-                        <div style={{ marginBottom: "8px", padding: "6px 8px", backgroundColor: "#fff8e1", border: "1px solid #ffe082", borderRadius: "4px", fontSize: "11.5px", color: "#795548" }}>
-                          Portal Mobile OTP (no SMS gateway configured): <strong>{mobileOtpPreview}</strong>
-                        </div>
-                      )}
+                      <div style={{ fontSize: "11.5px", color: "#0d47a1", marginBottom: "6px", fontWeight: "bold" }}>
+                        Check your mobile SMS and enter the 6-digit OTP sent to {regMobile}:
+                      </div>
                       <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
                         <input
                           type="text"

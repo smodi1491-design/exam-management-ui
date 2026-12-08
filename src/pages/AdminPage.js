@@ -1,15 +1,33 @@
 import React, { useState } from "react";
+import Barcode from "react-barcode";
+import QRCode from "react-qr-code";
 import Dashboard from "../components/Dashboard";
+import AdminLogin from "../components/AdminLogin";
+import AdminManagementPanel from "../components/AdminManagementPanel";
+import { API_BASE_URL, clearAdminToken, getAdminToken } from "../services/api";
 import "../App.css";
 
 export default function AdminPage() {
+  const [adminToken, setAdminTokenState] = useState(() => getAdminToken());
+  const [adminSection, setAdminSection] = useState("documents"); // "documents" | "management"
   const [candidate, setCandidate] = useState(null);
   const [rollInput, setRollInput] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [photoLoaded, setPhotoLoaded] = useState(false);
   const [signLoaded, setSignLoaded] = useState(false);
 
-const BASE_URL = "https://exam-management-backend-5s1p.onrender.com";
+  const BASE_URL = API_BASE_URL;
+
+  const handleLogout = () => {
+    clearAdminToken();
+    setAdminTokenState("");
+    setCandidate(null);
+    setErrorMsg("");
+  };
+
+  if (!adminToken) {
+    return <AdminLogin onLoginSuccess={(token) => setAdminTokenState(token)} />;
+  }
 
   const handleSearch = async (roll) => {
     const raw = roll || rollInput;
@@ -50,13 +68,124 @@ const BASE_URL = "https://exam-management-backend-5s1p.onrender.com";
   const currentIdentifier = candidate?.rollNumber || candidate?.hallTicketNo;
 
   return (
-    <div style={{ backgroundColor: "#eef2f6", minHeight: "100vh", padding: "24px 12px" }}>
-      {/* 1. TOP SINGLE SEARCH BAR + 4 ACTION BOXES */}
-      <Dashboard
-        rollInput={rollInput}
-        setRollInput={setRollInput}
-        onSearchAdmitCard={handleSearch}
-      />
+    <div style={{ backgroundColor: "#eef2f6", minHeight: "100vh", padding: "0 0 24px 0" }}>
+      {/* Top Admin Session Bar */}
+      <div
+        className="no-print"
+        style={{
+          backgroundColor: "#0b2239",
+          color: "#ffffff",
+          padding: "10px 20px",
+          marginBottom: "18px",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+        }}
+      >
+        <span style={{ fontWeight: "bold", fontSize: "13px", letterSpacing: "0.4px" }}>
+          EMS ADMIN PORTAL — SIGNED IN AS ADMINISTRATOR
+        </span>
+        <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+          <button
+            type="button"
+            onClick={() => (window.location.href = "/candidate")}
+            style={{
+              background: "#1e4976",
+              color: "#ffffff",
+              border: "1px solid #336699",
+              padding: "5px 12px",
+              borderRadius: "4px",
+              fontSize: "12px",
+              fontWeight: "bold",
+              cursor: "pointer",
+            }}
+          >
+            Candidate Portal →
+          </button>
+          <button
+            type="button"
+            onClick={handleLogout}
+            style={{
+              background: "#c62828",
+              color: "#ffffff",
+              border: "none",
+              padding: "5px 12px",
+              borderRadius: "4px",
+              fontSize: "12px",
+              fontWeight: "bold",
+              cursor: "pointer",
+            }}
+          >
+            Logout
+          </button>
+        </div>
+      </div>
+
+      <div style={{ padding: "0 12px" }}>
+        {/* Admin Main Section Switcher */}
+        <div
+          className="no-print"
+          style={{
+            maxWidth: "1100px",
+            margin: "0 auto 16px auto",
+            display: "flex",
+            gap: "10px",
+            flexWrap: "wrap",
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => setAdminSection("documents")}
+            style={{
+              padding: "10px 16px",
+              borderRadius: "6px",
+              border: adminSection === "documents" ? "1px solid #0d47a1" : "1px solid #cfd8dc",
+              backgroundColor: adminSection === "documents" ? "#0d47a1" : "#ffffff",
+              color: adminSection === "documents" ? "#ffffff" : "#0d233a",
+              fontWeight: "bold",
+              fontSize: "13px",
+              cursor: "pointer",
+            }}
+          >
+            📄 Admit Card &amp; Bulk Downloads
+          </button>
+          <button
+            type="button"
+            onClick={() => setAdminSection("management")}
+            style={{
+              padding: "10px 16px",
+              borderRadius: "6px",
+              border: adminSection === "management" ? "1px solid #0d47a1" : "1px solid #cfd8dc",
+              backgroundColor: adminSection === "management" ? "#0d47a1" : "#ffffff",
+              color: adminSection === "management" ? "#ffffff" : "#0d233a",
+              fontWeight: "bold",
+              fontSize: "13px",
+              cursor: "pointer",
+            }}
+          >
+            🛠️ Candidate &amp; Exam Management
+          </button>
+        </div>
+
+        {adminSection === "management" && (
+          <AdminManagementPanel
+            onAuthExpired={handleLogout}
+            onViewAdmitCard={(roll) => {
+              setRollInput(roll);
+              setAdminSection("documents");
+              handleSearch(roll);
+            }}
+          />
+        )}
+
+        {adminSection === "documents" && (
+          <>
+            {/* 1. TOP SINGLE SEARCH BAR + 4 ACTION BOXES */}
+            <Dashboard
+              rollInput={rollInput}
+              setRollInput={setRollInput}
+              onSearchAdmitCard={handleSearch}
+            />
 
       {/* 2. ADMIT CARD DISPLAY AREA */}
       <div style={{ maxWidth: "860px", margin: "0 auto" }}>
@@ -112,36 +241,48 @@ const BASE_URL = "https://exam-management-backend-5s1p.onrender.com";
 
         {/* Printable Colorful Card */}
         <div id="admit-card" style={styles.cardContainer}>
-          {/* Header Row */}
+          {/* Header Row with Logos */}
           <div style={styles.headerGrid}>
-            <div style={{ display: "flex", justifyContent: "center" }}>
-              <div style={{ width: "52px", height: "52px", borderRadius: "10px", background: "linear-gradient(135deg, #0d47a1, #1976d2)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "900", fontSize: "16px" }}>
-                EMS
-              </div>
+            <div style={{ textAlign: "center" }}>
+              <img
+                src="/india.jpg"
+                alt="Emblem"
+                style={{ width: "55px", height: "65px", objectFit: "contain" }}
+                onError={(e) => {
+                  e.target.onerror = null;
+                  e.target.src = "https://upload.wikimedia.org/wikipedia/commons/5/55/Emblem_of_India.svg";
+                }}
+              />
             </div>
 
             <div style={{ textAlign: "center" }}>
               <p style={{ fontSize: "11px", margin: 0, fontWeight: "bold", color: "#37474f", letterSpacing: "0.5px" }}>
-                EXAM MANAGEMENT SYSTEM
+                GOVERNMENT OF INDIA
               </p>
               <p style={{ fontSize: "11px", margin: "1px 0", fontWeight: "bold", color: "#455a64" }}>
-                EXAMINATION &amp; ADMIT CARD PORTAL (DEMO)
+                MINISTRY OF HOME AFFAIRS
               </p>
               <h2 style={{ color: "#b71c1c", margin: "4px 0", fontSize: "17.5px", fontWeight: "900", letterSpacing: "0.5px" }}>
-                CENTRAL EXAMINATION BOARD
+                DIRECTORATE GENERAL BORDER SECURITY FORCE
               </h2>
               <h4 style={{ margin: "2px 0", fontSize: "12px", color: "#263238", fontWeight: "700" }}>
-                RECRUITMENT &amp; ASSESSMENT EXAMINATION – 2026
+                CONSTABLE (GENERAL DUTY) RECRUITMENT EXAMINATION – 2026
               </h4>
               <div style={styles.admitBadge}>
                 ADMIT CARD
               </div>
             </div>
 
-            <div style={{ display: "flex", justifyContent: "center" }}>
-              <div style={{ width: "52px", height: "52px", borderRadius: "50%", border: "2px solid #0d47a1", color: "#0d47a1", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "900", fontSize: "11px" }}>
-                2026
-              </div>
+            <div style={{ textAlign: "center" }}>
+              <img
+                src="/bsf_logo.jpg"
+                alt="BSF Logo"
+                style={{ width: "55px", height: "65px", objectFit: "contain" }}
+                onError={(e) => {
+                  e.target.onerror = null;
+                  e.target.src = "https://upload.wikimedia.org/wikipedia/commons/e/e0/Border_Security_Force_Logo.png";
+                }}
+              />
             </div>
           </div>
 
@@ -269,9 +410,9 @@ const BASE_URL = "https://exam-management-backend-5s1p.onrender.com";
                 </td>
               </tr>
               <tr>
-                <td style={styles.th}>Exam Shift:</td>
+                <td style={styles.th}>Exam Shift / Room:</td>
                 <td colSpan={4} style={styles.td}>
-                  {candidate?.examShift || "Shift 2"}
+                  {candidate?.examShift || "Shift 2"} ({candidate?.roomNumber || "Room-101"})
                 </td>
               </tr>
 
@@ -309,26 +450,31 @@ const BASE_URL = "https://exam-management-backend-5s1p.onrender.com";
           {/* Footer Barcode Row */}
           <div style={styles.footerRow}>
             <div style={{ textAlign: "center" }}>
-              <div style={{ fontFamily: "monospace", fontSize: "24px", letterSpacing: "2px", color: "#1a237e" }}>
-                ||| | |||| | ||||| ||||
-              </div>
-              <small style={{ fontWeight: "bold", letterSpacing: "1px", color: "#37474f" }}>
-                {candidate?.hallTicketNo || candidate?.rollNumber || "0000000000"}
-              </small>
+              <Barcode
+                value={candidate?.hallTicketNo || candidate?.rollNumber || "0000000000"}
+                height={32}
+                width={1.3}
+                fontSize={10}
+                margin={0}
+                background="transparent"
+              />
             </div>
 
             <div style={{ textAlign: "center" }}>
-              <div style={styles.qrBox}>
-                <span style={{ fontSize: "9px", fontWeight: "bold", color: "#0d47a1" }}>QR CODE</span>
+              <div style={{ display: "inline-block", padding: "4px", background: "#ffffff", border: "1px solid #0d47a1", borderRadius: "4px" }}>
+                <QRCode
+                  value={`ROLL:${candidate?.rollNumber || "PENDING"}|HT:${candidate?.hallTicketNo || "PENDING"}|NAME:${candidate?.name || "CANDIDATE"}|CENTER:${candidate?.examCenter || "TBA"}|ROOM:${candidate?.roomNumber || "Room-101"}`}
+                  size={50}
+                />
               </div>
-              <small style={{ fontWeight: "bold", color: "#0d47a1", display: "block", marginTop: "2px" }}>
+              <small style={{ fontWeight: "bold", color: "#0d47a1", display: "block", marginTop: "2px", fontSize: "9.5px" }}>
                 VERIFY QR
               </small>
             </div>
 
             <div style={{ textAlign: "center" }}>
               <p style={{ margin: 0, fontWeight: "900", fontSize: "13px", color: "#0d47a1" }}>Controller of Exam</p>
-              <small style={{ color: "#546e7a", fontWeight: "600" }}>Authorized Signatory (EMS)</small>
+              <small style={{ color: "#546e7a", fontWeight: "600" }}>Authorized Signatory (BSF)</small>
             </div>
           </div>
 
@@ -345,6 +491,9 @@ const BASE_URL = "https://exam-management-backend-5s1p.onrender.com";
             </ol>
           </div>
         </div>
+      </div>
+          </>
+        )}
       </div>
     </div>
   );

@@ -1,7 +1,30 @@
 import React, { useState, useEffect } from "react";
+import Home from "./Home";
+import { API_BASE_URL } from "../services/api";
+
+const MONTHS = [
+  "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
+  "JUL", "AUG", "SEP", "OCT", "NOV", "DEC",
+];
+
+function matchesDob(storedDob, day, monthAbbr, year) {
+  if (!storedDob || !String(storedDob).trim()) return true;
+  const raw = String(storedDob).trim().toUpperCase();
+  const monthIdx = MONTHS.indexOf(monthAbbr);
+  const mm = String(monthIdx + 1).padStart(2, "0");
+
+  const candidates = [
+    `${year}-${mm}-${day}`,
+    `${day}-${mm}-${year}`,
+    `${day}/${mm}/${year}`,
+    `${day}-${monthAbbr}-${year}`,
+    `${day}/${monthAbbr}/${year}`,
+  ];
+  return candidates.includes(raw);
+}
 
 export default function CandidatePortal({ onBackToDashboard }) {
-  const [portalMode, setPortalMode] = useState("admitCard"); // "admitCard", "register", "apply"
+  const [portalMode, setPortalMode] = useState("admitCard"); // "home", "admitCard", "login", "register", "apply", "status"
   const [notification, setNotification] = useState({ text: "", type: "" });
   const [loadingApply, setLoadingApply] = useState(false);
 
@@ -15,13 +38,19 @@ export default function CandidatePortal({ onBackToDashboard }) {
   const [candidateData, setCandidateData] = useState(null);
   const [loadingAdmit, setLoadingAdmit] = useState(false);
 
-  // --- 2. Registration State ---
+  // --- 2. Candidate Email Login State ---
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [loggedUser, setLoggedUser] = useState(null);
+  const [loadingUserLogin, setLoadingUserLogin] = useState(false);
+
+  // --- 3. Registration State ---
   const [regFullName, setRegFullName] = useState("");
   const [regEmail, setRegEmail] = useState("");
   const [regMobile, setRegMobile] = useState("");
   const [regPassword, setRegPassword] = useState("");
 
-  // --- 3. Multi-Step Application Form State ---
+  // --- 4. Multi-Step Application Form State ---
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState({
     name: "",
@@ -39,14 +68,20 @@ export default function CandidatePortal({ onBackToDashboard }) {
   });
   const [photoFile, setPhotoFile] = useState(null);
   const [signatureFile, setSignatureFile] = useState(null);
+  const [certificateFile, setCertificateFile] = useState(null);
   const [submittedAppNo, setSubmittedAppNo] = useState("");
 
- const BASE_URL = "https://exam-management-backend-5s1p.onrender.com";
+  // --- 5. Application Status Tracker State ---
+  const [statusQuery, setStatusQuery] = useState("");
+  const [statusResult, setStatusResult] = useState(null);
+  const [loadingStatus, setLoadingStatus] = useState(false);
 
-  const months = [
-    "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
-    "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"
-  ];
+  // --- 6. Fee Payment State ---
+  const [paymentMethod, setPaymentMethod] = useState("UPI");
+  const [payingFee, setPayingFee] = useState(false);
+  const [paymentReceipt, setPaymentReceipt] = useState(null);
+
+  const BASE_URL = API_BASE_URL;
   const days = Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, "0"));
   const years = Array.from({ length: 45 }, (_, i) => String(2010 - i));
 
@@ -64,13 +99,21 @@ export default function CandidatePortal({ onBackToDashboard }) {
     generateCaptcha();
   }, []);
 
+  const switchMode = (mode) => {
+    setPortalMode(mode);
+    setNotification({ text: "", type: "" });
+    if (mode !== "admitCard") {
+      setCandidateData(null);
+    }
+  };
+
   // --- Admit Card Verification ---
   const handleAdmitCardLogin = async (e) => {
     e.preventDefault();
     setNotification({ text: "", type: "" });
 
     if (!bsfRoll.trim()) {
-      setNotification({ text: "Please enter your Roll / Hall Ticket Number.", type: "error" });
+      setNotification({ text: "Please enter your BSF Roll Number.", type: "error" });
       return;
     }
     if (!dobDay || !dobMonth || !dobYear) {
@@ -93,12 +136,48 @@ export default function CandidatePortal({ onBackToDashboard }) {
         throw new Error("Admit card record not found for this Roll Number.");
       }
       const data = await res.json();
+      if (!matchesDob(data.dateOfBirth, dobDay, dobMonth, dobYear)) {
+        throw new Error("Date of Birth does not match candidate records.");
+      }
       setCandidateData(data);
     } catch (err) {
       setNotification({ text: err.message, type: "error" });
       generateCaptcha();
     } finally {
       setLoadingAdmit(false);
+    }
+  };
+
+  // --- Candidate Email/Password Login ---
+  const handleCandidateUserLogin = async (e) => {
+    e.preventDefault();
+    setNotification({ text: "", type: "" });
+    setLoadingUserLogin(true);
+    try {
+      const res = await fetch(`${BASE_URL}/api/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: loginEmail.trim(),
+          password: loginPassword,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || "Invalid email or password.");
+      }
+      setLoggedUser(data);
+      setFormData((prev) => ({
+        ...prev,
+        name: data.fullName || prev.name,
+        email: data.email || loginEmail.trim(),
+      }));
+      setStatusQuery(data.email || loginEmail.trim());
+      setNotification({ text: `Welcome back, ${data.fullName || data.email}!`, type: "success" });
+    } catch (err) {
+      setNotification({ text: err.message, type: "error" });
+    } finally {
+      setLoadingUserLogin(false);
     }
   };
 
@@ -126,6 +205,7 @@ export default function CandidatePortal({ onBackToDashboard }) {
           email: regEmail,
           mobile: regMobile,
         }));
+        setStep(1);
         setPortalMode("apply");
       } else {
         setNotification({ text: data.message || "Registration failed", type: "error" });
@@ -133,6 +213,24 @@ export default function CandidatePortal({ onBackToDashboard }) {
     } catch (err) {
       setNotification({ text: "Server connection failed.", type: "error" });
     }
+  };
+
+  const handleNextStep1 = () => {
+    if (!formData.name.trim() || !formData.fatherName.trim() || !formData.motherName.trim() || !formData.dob) {
+      setNotification({ text: "Please fill Candidate Name, Father's Name, Mother's Name, and DOB.", type: "error" });
+      return;
+    }
+    setNotification({ text: "", type: "" });
+    setStep(2);
+  };
+
+  const handleNextStep2 = () => {
+    if (!formData.email.trim() || !formData.mobile.trim() || !formData.district.trim() || !formData.state.trim() || !formData.address.trim()) {
+      setNotification({ text: "Please fill Email, Mobile, District, State, and Address.", type: "error" });
+      return;
+    }
+    setNotification({ text: "", type: "" });
+    setStep(3);
   };
 
   // --- Online Application Submission ---
@@ -147,6 +245,7 @@ export default function CandidatePortal({ onBackToDashboard }) {
     });
     if (photoFile) submissionData.append("photo", photoFile);
     if (signatureFile) submissionData.append("signature", signatureFile);
+    if (certificateFile) submissionData.append("certificate", certificateFile);
 
     try {
       const res = await fetch(`${BASE_URL}/api/candidate-portal/apply`, {
@@ -156,6 +255,7 @@ export default function CandidatePortal({ onBackToDashboard }) {
       const result = await res.json();
       if (res.ok && result.success) {
         setSubmittedAppNo(result.applicationNumber);
+        setStatusQuery(result.applicationNumber);
         setStep(4);
       } else {
         setNotification({ text: result.message || "Form submission failed.", type: "error" });
@@ -164,6 +264,78 @@ export default function CandidatePortal({ onBackToDashboard }) {
       setNotification({ text: "Server connection error during upload.", type: "error" });
     } finally {
       setLoadingApply(false);
+    }
+  };
+
+  // --- Application Status Lookup ---
+  const handleCheckStatus = async (e, overrideQuery) => {
+    if (e) e.preventDefault();
+    const q = (overrideQuery || statusQuery || "").trim();
+    if (!q) {
+      setNotification({ text: "Enter Application Number, Roll Number, or Email.", type: "error" });
+      return;
+    }
+    setNotification({ text: "", type: "" });
+    setLoadingStatus(true);
+    try {
+      const res = await fetch(`${BASE_URL}/api/candidate-portal/status/${encodeURIComponent(q)}`);
+      if (!res.ok) {
+        throw new Error("No application found matching: " + q);
+      }
+      const data = await res.json();
+      setStatusResult(data);
+    } catch (err) {
+      setStatusResult(null);
+      setNotification({ text: err.message, type: "error" });
+    } finally {
+      setLoadingStatus(false);
+    }
+  };
+
+  // --- Online Application Fee Payment ---
+  const handlePayApplicationFee = async (applicationNo) => {
+    const appRef = (applicationNo || "").trim();
+    if (!appRef) {
+      setNotification({ text: "Application reference number is missing.", type: "error" });
+      return;
+    }
+    setNotification({ text: "", type: "" });
+    setPayingFee(true);
+    try {
+      const orderRes = await fetch(`${BASE_URL}/api/payments/create-order`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          applicationNumber: appRef,
+          amount: 100.0,
+          paymentMethod,
+        }),
+      });
+      const orderData = await orderRes.json();
+      if (!orderRes.ok || !orderData.transaction?.transactionRef) {
+        throw new Error(orderData.message || "Failed to initiate payment order.");
+      }
+
+      const confirmRes = await fetch(`${BASE_URL}/api/payments/confirm`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          transactionRef: orderData.transaction.transactionRef,
+          paymentMethod,
+        }),
+      });
+      const confirmData = await confirmRes.json();
+      if (!confirmRes.ok || !confirmData.success) {
+        throw new Error(confirmData.message || "Payment confirmation failed.");
+      }
+
+      setPaymentReceipt(confirmData.transaction);
+      setStatusResult((prev) => (prev ? { ...prev, paymentStatus: "PAID" } : prev));
+      setNotification({ text: "Application fee (₹100) paid successfully!", type: "success" });
+    } catch (err) {
+      setNotification({ text: err.message, type: "error" });
+    } finally {
+      setPayingFee(false);
     }
   };
 
@@ -190,105 +362,119 @@ export default function CandidatePortal({ onBackToDashboard }) {
     window.open(`${BASE_URL}/api/bundle/download-zip/${roll}`, "_blank");
   };
 
+  const wideCard = portalMode === "apply" || portalMode === "home" || portalMode === "status";
+
   return (
     <div style={{ backgroundColor: "#eef2f6", minHeight: "100vh", display: "flex", flexDirection: "column", fontFamily: "Arial, sans-serif" }}>
       
-      {/* 1. Portal Top Bar */}
-      <div style={{ backgroundColor: "#0b2239", color: "#d9e2ec", fontSize: "11.5px", padding: "8px 24px", borderBottom: "1px solid #1a365d" }}>
-        <div style={{ maxWidth: "1200px", margin: "0 auto", display: "flex", justifyContent: "space-between", alignItems: "center", fontWeight: "bold", letterSpacing: "0.4px" }}>
-          <span>EXAM MANAGEMENT SYSTEM — CANDIDATE PORTAL</span>
-          <button
-            type="button"
-            onClick={onBackToDashboard || (() => (window.location.href = "/admin"))}
-            style={{ background: "#1e4976", color: "#ffffff", border: "1px solid #336699", borderRadius: "4px", padding: "4px 10px", fontSize: "11px", fontWeight: "bold", cursor: "pointer" }}
-          >
-            Admin Dashboard →
-          </button>
+      {/* 1. Official Government Top Strip */}
+      <div style={{ backgroundColor: "#0b2239", color: "#d9e2ec", fontSize: "11px", padding: "6px 24px", borderBottom: "1px solid #1a365d" }}>
+        <div style={{ maxWidth: "1200px", margin: "0 auto", display: "flex", justifyContent: "space-between", alignItems: "center", fontWeight: "bold", letterSpacing: "0.5px" }}>
+          <span>🇮🇳 भारत सरकार | GOVERNMENT OF INDIA</span>
+          <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
+            <span>गृह मंत्रालय | MINISTRY OF HOME AFFAIRS</span>
+            <button
+              type="button"
+              onClick={onBackToDashboard || (() => (window.location.href = "/admin"))}
+              style={{ background: "#1e4976", color: "#ffffff", border: "1px solid #336699", borderRadius: "4px", padding: "3px 10px", fontSize: "11px", fontWeight: "bold", cursor: "pointer" }}
+            >
+              Admin Dashboard →
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* 2. Portal Main Header */}
-      <header style={{ backgroundColor: "#ffffff", borderBottom: "1px solid #cfd8dc", padding: "16px 24px" }}>
-        <div style={{ maxWidth: "1200px", margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "16px" }}>
+      {/* 2. Official Portal Main Header */}
+      <header style={{ backgroundColor: "#ffffff", borderBottom: "1px solid #cfd8dc", padding: "14px 24px" }}>
+        <div style={{ maxWidth: "1200px", margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           
-          {/* Left: System Badge */}
-          <div style={{ display: "flex", alignItems: "center", gap: "10px", width: "220px" }}>
-            <div style={{ width: "48px", height: "48px", borderRadius: "10px", background: "linear-gradient(135deg, #0d47a1, #1976d2)", color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "900", fontSize: "18px" }}>
-              EMS
-            </div>
+          {/* Left: National Emblem */}
+          <div style={{ display: "flex", alignItems: "center", gap: "10px", width: "240px" }}>
+            <img
+              src="/india.jpg"
+              alt="National Emblem"
+              style={{ height: "65px", width: "auto", objectFit: "contain" }}
+              onError={(e) => {
+                e.target.onerror = null;
+                e.target.src = "https://upload.wikimedia.org/wikipedia/commons/5/55/Emblem_of_India.svg";
+              }}
+            />
             <div>
-              <div style={{ fontSize: "11px", fontWeight: "bold", color: "#455a64" }}>ONLINE PORTAL</div>
-              <div style={{ fontSize: "12px", fontWeight: "800", color: "#1a252f" }}>CANDIDATE DESK</div>
+              <div style={{ fontSize: "10.5px", fontWeight: "bold", color: "#455a64" }}>सत्यमेव जयते</div>
+              <div style={{ fontSize: "12px", fontWeight: "800", color: "#1a252f" }}>GOVERNMENT OF INDIA</div>
             </div>
           </div>
 
-          {/* Center: Portal Title */}
+          {/* Center: Bilingual BSF Portal Title */}
           <div style={{ textAlign: "center", flex: 1 }}>
-            <h1 style={{ fontSize: "24px", fontWeight: "900", margin: 0, color: "#0d233a", letterSpacing: "0.5px" }}>
-              EXAM MANAGEMENT SYSTEM
+            <h1 style={{ fontSize: "27px", fontWeight: "900", margin: 0, color: "#0d233a", letterSpacing: "0.5px" }}>
+              सीमा सुरक्षा बल
             </h1>
-            <div style={{ fontSize: "11.5px", color: "#1565c0", fontWeight: "bold", marginTop: "4px", letterSpacing: "0.6px" }}>
-              ONLINE APPLICATION & ADMIT CARD PORTAL – 2026 (ACADEMIC / DEMO PROJECT)
+            <h2 style={{ fontSize: "22px", fontWeight: "900", margin: "2px 0 0 0", color: "#0d233a", letterSpacing: "1px" }}>
+              BORDER SECURITY FORCE
+            </h2>
+            <div style={{ fontSize: "11.5px", color: "#b71c1c", fontWeight: "bold", marginTop: "3px", letterSpacing: "0.6px" }}>
+              RECRUITMENT &amp; EXAMINATION PORTAL – 2026
             </div>
           </div>
 
-          {/* Right: Status Pill */}
-          <div style={{ display: "flex", justifyContent: "flex-end", width: "220px" }}>
-            <span style={{ background: "#e3f2fd", color: "#0d47a1", border: "1px solid #bbdefb", padding: "6px 12px", borderRadius: "16px", fontSize: "11px", fontWeight: "bold" }}>
-              Spring Boot + React
-            </span>
+          {/* Right: BSF Emblem */}
+          <div style={{ display: "flex", justifyContent: "flex-end", width: "240px" }}>
+            <img
+              src="/bsf_logo.jpg"
+              alt="BSF Emblem"
+              style={{ height: "70px", width: "auto", objectFit: "contain" }}
+              onError={(e) => {
+                e.target.onerror = null;
+                e.target.src = "https://upload.wikimedia.org/wikipedia/commons/e/e0/Border_Security_Force_Logo.png";
+              }}
+            />
           </div>
         </div>
       </header>
 
-      {/* 3. Accent Divider */}
-      <div style={{ height: "4px", background: "linear-gradient(90deg, #0d47a1, #1976d2, #42a5f5)", width: "100%" }} />
+      {/* 3. Official Indian Tricolor Divider */}
+      <div style={{ height: "4px", display: "flex", width: "100%" }}>
+        <div style={{ flex: 1, backgroundColor: "#FF9933" }} />
+        <div style={{ flex: 1, backgroundColor: "#FFFFFF" }} />
+        <div style={{ flex: 1, backgroundColor: "#138808" }} />
+      </div>
 
-      {/* 4. Center Login & Apply Box */}
-      <main style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: "36px 14px" }}>
-        <div style={{ backgroundColor: "#ffffff", borderRadius: "12px", boxShadow: "0 6px 20px rgba(0,0,0,0.08)", width: "100%", maxWidth: portalMode === "apply" ? "780px" : "480px", padding: "28px 32px", boxSizing: "border-box", border: "1px solid #dbe2ea" }}>
+      {/* 4. Center Portal Card */}
+      <main style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: "32px 14px" }}>
+        <div style={{ backgroundColor: "#ffffff", borderRadius: "12px", boxShadow: "0 6px 20px rgba(0,0,0,0.08)", width: "100%", maxWidth: wideCard ? "800px" : "520px", padding: "24px 28px", boxSizing: "border-box", border: "1px solid #dbe2ea" }}>
           
           {/* Top Switcher Tabs */}
-          <div style={{ display: "flex", gap: "6px", marginBottom: "20px", borderBottom: "1px solid #e0e0e0", paddingBottom: "8px" }}>
-            <button
-              onClick={() => {
-                setPortalMode("admitCard");
-                setCandidateData(null);
-                setNotification({ text: "", type: "" });
-              }}
-              style={{
-                flex: 1,
-                padding: "9px 10px",
-                background: portalMode === "admitCard" ? "#0d47a1" : "#f1f3f5",
-                color: portalMode === "admitCard" ? "#ffffff" : "#495057",
-                border: "none",
-                borderRadius: "5px",
-                cursor: "pointer",
-                fontSize: "12.5px",
-                fontWeight: "bold",
-              }}
-            >
-              Admit Card Login
-            </button>
-            <button
-              onClick={() => {
-                setPortalMode("register");
-                setNotification({ text: "", type: "" });
-              }}
-              style={{
-                flex: 1,
-                padding: "9px 10px",
-                background: portalMode === "register" ? "#0d47a1" : "#f1f3f5",
-                color: portalMode === "register" ? "#ffffff" : "#495057",
-                border: "none",
-                borderRadius: "5px",
-                cursor: "pointer",
-                fontSize: "12.5px",
-                fontWeight: "bold",
-              }}
-            >
-              New Registration (Apply Online)
-            </button>
+          <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginBottom: "20px", borderBottom: "1px solid #e0e0e0", paddingBottom: "10px" }}>
+            {[
+              { id: "home", label: "Home & Notices" },
+              { id: "admitCard", label: "Admit Card Login" },
+              { id: "login", label: "Candidate Login" },
+              { id: "register", label: "New Registration (Apply)" },
+              { id: "status", label: "Check Status" },
+            ].map((tab) => {
+              const active = portalMode === tab.id || (tab.id === "register" && portalMode === "apply");
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => switchMode(tab.id)}
+                  style={{
+                    flex: "1 1 auto",
+                    padding: "8px 10px",
+                    background: active ? "#0d47a1" : "#f1f3f5",
+                    color: active ? "#ffffff" : "#495057",
+                    border: "none",
+                    borderRadius: "5px",
+                    cursor: "pointer",
+                    fontSize: "12px",
+                    fontWeight: "bold",
+                  }}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
 
           {notification.text && (
@@ -306,7 +492,12 @@ export default function CandidatePortal({ onBackToDashboard }) {
             </div>
           )}
 
-          {/* VIEW 1: Candidate Login */}
+          {/* VIEW 0: Home & Live Notifications */}
+          {portalMode === "home" && (
+            <Home onNavigateMode={(mode) => switchMode(mode)} />
+          )}
+
+          {/* VIEW 1: Admit Card Login */}
           {portalMode === "admitCard" && !candidateData && (
             <div>
               <h3 style={{ fontSize: "22px", fontWeight: "bold", textAlign: "center", margin: "0 0 4px 0", color: "#212529" }}>
@@ -319,11 +510,11 @@ export default function CandidatePortal({ onBackToDashboard }) {
               <form onSubmit={handleAdmitCardLogin}>
                 <div style={{ marginBottom: "14px" }}>
                   <label style={{ display: "block", fontSize: "12.5px", color: "#333", fontWeight: "bold", marginBottom: "5px" }}>
-                    Roll / Hall Ticket Number:
+                    BSF Roll Number:
                   </label>
                   <input
                     type="text"
-                    placeholder="Enter Roll Number (e.g. RL700001)"
+                    placeholder="Enter BSF Roll Number"
                     value={bsfRoll}
                     onChange={(e) => setBsfRoll(e.target.value)}
                     style={{ width: "100%", padding: "9px 11px", fontSize: "13px", border: "1px solid #ced4da", borderRadius: "4px", boxSizing: "border-box" }}
@@ -343,7 +534,7 @@ export default function CandidatePortal({ onBackToDashboard }) {
 
                     <select value={dobMonth} onChange={(e) => setDobMonth(e.target.value)} style={{ width: "100%", padding: "8px 6px", fontSize: "13px", border: "1px solid #ced4da", borderRadius: "4px", backgroundColor: "#fff" }} required>
                       <option value="">MMM</option>
-                      {months.map((m) => <option key={m} value={m}>{m}</option>)}
+                      {MONTHS.map((m) => <option key={m} value={m}>{m}</option>)}
                     </select>
 
                     <select value={dobYear} onChange={(e) => setDobYear(e.target.value)} style={{ width: "100%", padding: "8px 6px", fontSize: "13px", border: "1px solid #ced4da", borderRadius: "4px", backgroundColor: "#fff" }} required>
@@ -427,6 +618,14 @@ export default function CandidatePortal({ onBackToDashboard }) {
                     <td style={{ padding: "8px", fontWeight: "bold", color: "#455a64", borderBottom: "1px solid #eceff1" }}>Exam Center:</td>
                     <td style={{ padding: "8px", color: "#263238", borderBottom: "1px solid #eceff1" }}>{candidateData.examCenter || "Assigned Venue"}</td>
                   </tr>
+                  <tr>
+                    <td style={{ padding: "8px", fontWeight: "bold", color: "#455a64", borderBottom: "1px solid #eceff1" }}>Room Number:</td>
+                    <td style={{ padding: "8px", color: "#0d47a1", fontWeight: "bold", borderBottom: "1px solid #eceff1" }}>{candidateData.roomNumber || "Room-101"}</td>
+                  </tr>
+                  <tr>
+                    <td style={{ padding: "8px", fontWeight: "bold", color: "#455a64", borderBottom: "1px solid #eceff1" }}>Exam Date / Shift:</td>
+                    <td style={{ padding: "8px", color: "#263238", borderBottom: "1px solid #eceff1" }}>{candidateData.examDate || "TBA"} ({candidateData.examShift || "Shift 1"})</td>
+                  </tr>
                 </tbody>
               </table>
 
@@ -456,6 +655,84 @@ export default function CandidatePortal({ onBackToDashboard }) {
                   Back
                 </button>
               </div>
+            </div>
+          )}
+
+          {/* VIEW 2B: Candidate Email/Password Login */}
+          {portalMode === "login" && (
+            <div>
+              {!loggedUser ? (
+                <>
+                  <h3 style={{ fontSize: "21px", fontWeight: "bold", textAlign: "center", margin: "0 0 4px 0", color: "#212529" }}>
+                    CANDIDATE ACCOUNT LOGIN
+                  </h3>
+                  <p style={{ fontSize: "13px", textAlign: "center", color: "#5f6c7b", margin: "0 0 18px 0" }}>
+                    Sign in with your registered email and password
+                  </p>
+                  <form onSubmit={handleCandidateUserLogin}>
+                    <div style={{ marginBottom: "14px" }}>
+                      <label style={{ display: "block", fontSize: "12.5px", color: "#333", fontWeight: "bold", marginBottom: "5px" }}>
+                        Registered Email:
+                      </label>
+                      <input
+                        type="email"
+                        required
+                        placeholder="name@example.com"
+                        value={loginEmail}
+                        onChange={(e) => setLoginEmail(e.target.value)}
+                        style={{ width: "100%", padding: "9px 11px", fontSize: "13px", border: "1px solid #ced4da", borderRadius: "4px", boxSizing: "border-box" }}
+                      />
+                    </div>
+                    <div style={{ marginBottom: "16px" }}>
+                      <label style={{ display: "block", fontSize: "12.5px", color: "#333", fontWeight: "bold", marginBottom: "5px" }}>
+                        Password:
+                      </label>
+                      <input
+                        type="password"
+                        required
+                        placeholder="••••••••"
+                        value={loginPassword}
+                        onChange={(e) => setLoginPassword(e.target.value)}
+                        style={{ width: "100%", padding: "9px 11px", fontSize: "13px", border: "1px solid #ced4da", borderRadius: "4px", boxSizing: "border-box" }}
+                      />
+                    </div>
+                    <div style={{ textAlign: "center" }}>
+                      <button type="submit" disabled={loadingUserLogin} style={{ backgroundColor: "#1565c0", color: "#fff", border: "none", borderRadius: "5px", padding: "10px 30px", fontSize: "14px", fontWeight: "bold", cursor: "pointer" }}>
+                        {loadingUserLogin ? "Signing in..." : "Sign In"}
+                      </button>
+                    </div>
+                  </form>
+                </>
+              ) : (
+                <div style={{ textAlign: "center", padding: "10px 4px" }}>
+                  <h3 style={{ margin: "0 0 6px 0", color: "#0d47a1" }}>Welcome, {loggedUser.fullName || loggedUser.email}</h3>
+                  <p style={{ fontSize: "13px", color: "#546e7a", margin: "0 0 18px 0" }}>
+                    Signed in as {loggedUser.email}
+                  </p>
+                  <div style={{ display: "flex", gap: "10px", justifyContent: "center", flexWrap: "wrap" }}>
+                    <button type="button" onClick={() => { setStep(1); setPortalMode("apply"); }} style={{ backgroundColor: "#2e7d32", color: "#fff", border: "none", padding: "10px 16px", borderRadius: "5px", fontWeight: "bold", cursor: "pointer" }}>
+                      Fill Application Form
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPortalMode("status");
+                        handleCheckStatus(null, loggedUser.email);
+                      }}
+                      style={{ backgroundColor: "#1565c0", color: "#fff", border: "none", padding: "10px 16px", borderRadius: "5px", fontWeight: "bold", cursor: "pointer" }}
+                    >
+                      Check My Status
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLoggedUser(null)}
+                      style={{ backgroundColor: "#78909c", color: "#fff", border: "none", padding: "10px 16px", borderRadius: "5px", fontWeight: "bold", cursor: "pointer" }}
+                    >
+                      Logout
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -522,7 +799,7 @@ export default function CandidatePortal({ onBackToDashboard }) {
 
                 <div style={{ textAlign: "center", marginTop: "22px" }}>
                   <button type="submit" style={{ backgroundColor: "#1565c0", color: "#ffffff", border: "none", borderRadius: "5px", padding: "10px 32px", fontSize: "14px", fontWeight: "bold", cursor: "pointer" }}>
-                    Complete Registration & Apply →
+                    Complete Registration &amp; Apply →
                   </button>
                 </div>
               </form>
@@ -535,8 +812,8 @@ export default function CandidatePortal({ onBackToDashboard }) {
               {step < 4 && (
                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "16px", borderBottom: "1px solid #eceff1", paddingBottom: "8px", fontSize: "12px", fontWeight: "bold" }}>
                   <span style={{ color: step === 1 ? "#0d47a1" : "#2e7d32", borderBottom: step === 1 ? "2px solid #0d47a1" : "none", paddingBottom: "5px" }}>1. Personal Info</span>
-                  <span style={{ color: step === 2 ? "#0d47a1" : step > 2 ? "#2e7d32" : "#90a4ae" }}>2. Address & Post</span>
-                  <span style={{ color: step === 3 ? "#0d47a1" : "#90a4ae" }}>3. Photo & Sign</span>
+                  <span style={{ color: step === 2 ? "#0d47a1" : step > 2 ? "#2e7d32" : "#90a4ae" }}>2. Address &amp; Post</span>
+                  <span style={{ color: step === 3 ? "#0d47a1" : "#90a4ae" }}>3. Photo, Sign &amp; Certificate</span>
                 </div>
               )}
 
@@ -549,11 +826,11 @@ export default function CandidatePortal({ onBackToDashboard }) {
                       <input type="text" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} style={{ width: "100%", padding: "8px", boxSizing: "border-box" }} required />
                     </div>
                     <div>
-                      <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>Father's Name</label>
+                      <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>Father&apos;s Name</label>
                       <input type="text" value={formData.fatherName} onChange={(e) => setFormData({ ...formData, fatherName: e.target.value })} style={{ width: "100%", padding: "8px", boxSizing: "border-box" }} required />
                     </div>
                     <div>
-                      <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>Mother's Name</label>
+                      <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>Mother&apos;s Name</label>
                       <input type="text" value={formData.motherName} onChange={(e) => setFormData({ ...formData, motherName: e.target.value })} style={{ width: "100%", padding: "8px", boxSizing: "border-box" }} required />
                     </div>
                     <div>
@@ -580,8 +857,8 @@ export default function CandidatePortal({ onBackToDashboard }) {
                     </div>
                   </div>
                   <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "18px" }}>
-                    <button onClick={() => setStep(2)} style={{ backgroundColor: "#1565c0", color: "#ffffff", border: "none", borderRadius: "5px", padding: "10px 24px", fontWeight: "bold", cursor: "pointer" }}>
-                      Next: Address & Post →
+                    <button type="button" onClick={handleNextStep1} style={{ backgroundColor: "#1565c0", color: "#ffffff", border: "none", borderRadius: "5px", padding: "10px 24px", fontWeight: "bold", cursor: "pointer" }}>
+                      Next: Address &amp; Post →
                     </button>
                   </div>
                 </div>
@@ -589,11 +866,15 @@ export default function CandidatePortal({ onBackToDashboard }) {
 
               {step === 2 && (
                 <div>
-                  <h4 style={{ color: "#0d47a1", margin: "0 0 14px 0", fontSize: "15px" }}>Step 2: Post & Communication Address</h4>
+                  <h4 style={{ color: "#0d47a1", margin: "0 0 14px 0", fontSize: "15px" }}>Step 2: Post &amp; Communication Address</h4>
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
                     <div>
                       <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>Post Applied</label>
                       <input type="text" value={formData.postName} onChange={(e) => setFormData({ ...formData, postName: e.target.value })} style={{ width: "100%", padding: "8px", boxSizing: "border-box" }} />
+                    </div>
+                    <div>
+                      <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>Email</label>
+                      <input type="email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} style={{ width: "100%", padding: "8px", boxSizing: "border-box" }} required />
                     </div>
                     <div>
                       <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>Mobile Number</label>
@@ -613,8 +894,8 @@ export default function CandidatePortal({ onBackToDashboard }) {
                     </div>
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between", marginTop: "18px" }}>
-                    <button onClick={() => setStep(1)} style={{ backgroundColor: "#78909c", color: "#fff", border: "none", borderRadius: "5px", padding: "10px 20px", fontWeight: "bold", cursor: "pointer" }}>← Back</button>
-                    <button onClick={() => setStep(3)} style={{ backgroundColor: "#1565c0", color: "#ffffff", border: "none", borderRadius: "5px", padding: "10px 24px", fontWeight: "bold", cursor: "pointer" }}>Next: Uploads →</button>
+                    <button type="button" onClick={() => setStep(1)} style={{ backgroundColor: "#78909c", color: "#fff", border: "none", borderRadius: "5px", padding: "10px 20px", fontWeight: "bold", cursor: "pointer" }}>← Back</button>
+                    <button type="button" onClick={handleNextStep2} style={{ backgroundColor: "#1565c0", color: "#ffffff", border: "none", borderRadius: "5px", padding: "10px 24px", fontWeight: "bold", cursor: "pointer" }}>Next: Uploads →</button>
                   </div>
                 </div>
               )}
@@ -622,7 +903,7 @@ export default function CandidatePortal({ onBackToDashboard }) {
               {step === 3 && (
                 <div>
                   <h4 style={{ color: "#0d47a1", margin: "0 0 14px 0", fontSize: "15px" }}>Step 3: Document Attachments</h4>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "12px" }}>
                     <div style={{ background: "#f8f9fa", border: "1px dashed #90caf9", padding: "12px", borderRadius: "6px" }}>
                       <label style={{ display: "block", fontSize: "12.5px", fontWeight: "bold", marginBottom: "6px" }}>Passport Size Photo</label>
                       <input type="file" accept="image/*" onChange={(e) => setPhotoFile(e.target.files[0])} />
@@ -633,6 +914,12 @@ export default function CandidatePortal({ onBackToDashboard }) {
                       <label style={{ display: "block", fontSize: "12.5px", fontWeight: "bold", marginBottom: "6px" }}>Candidate Signature</label>
                       <input type="file" accept="image/*" onChange={(e) => setSignatureFile(e.target.files[0])} />
                       {signatureFile && <small style={{ color: "#2e7d32", display: "block", marginTop: "4px" }}>Selected: {signatureFile.name}</small>}
+                    </div>
+
+                    <div style={{ background: "#f8f9fa", border: "1px dashed #90caf9", padding: "12px", borderRadius: "6px" }}>
+                      <label style={{ display: "block", fontSize: "12.5px", fontWeight: "bold", marginBottom: "6px" }}>Certificate (PDF / Image)</label>
+                      <input type="file" accept="application/pdf,image/*" onChange={(e) => setCertificateFile(e.target.files[0])} />
+                      {certificateFile && <small style={{ color: "#2e7d32", display: "block", marginTop: "4px" }}>Selected: {certificateFile.name}</small>}
                     </div>
                   </div>
 
@@ -654,11 +941,171 @@ export default function CandidatePortal({ onBackToDashboard }) {
                     {submittedAppNo}
                   </div>
                   <p style={{ color: "#78909c", fontSize: "12px", marginTop: "12px" }}>
-                    Your application has been stored. Once approved by the administrator, your Roll Number will be assigned.
+                    Your application has been stored. Pay the examination fee below to complete your application.
                   </p>
-                  <button type="button" onClick={() => { setStep(1); setSubmittedAppNo(""); setPortalMode("admitCard"); }} style={{ backgroundColor: "#1565c0", color: "#ffffff", border: "none", borderRadius: "5px", padding: "10px 28px", fontWeight: "bold", cursor: "pointer", marginTop: "10px" }}>
-                    Return to Login
-                  </button>
+
+                  {!paymentReceipt ? (
+                    <div style={{ background: "#f8faff", border: "1px solid #bbdefb", borderRadius: "8px", padding: "14px", margin: "14px auto", maxWidth: "420px" }}>
+                      <div style={{ fontWeight: "bold", color: "#0d47a1", marginBottom: "8px", fontSize: "13.5px" }}>
+                        Online Examination Fee Payment — ₹100
+                      </div>
+                      <div style={{ display: "flex", gap: "8px", justifyContent: "center", alignItems: "center", flexWrap: "wrap" }}>
+                        <select
+                          value={paymentMethod}
+                          onChange={(e) => setPaymentMethod(e.target.value)}
+                          style={{ padding: "8px 10px", borderRadius: "5px", border: "1px solid #ced4da", fontSize: "13px" }}
+                        >
+                          <option value="UPI">UPI / QR Code</option>
+                          <option value="CARD">Debit / Credit Card</option>
+                          <option value="NETBANKING">NetBanking</option>
+                        </select>
+                        <button
+                          type="button"
+                          disabled={payingFee}
+                          onClick={() => handlePayApplicationFee(submittedAppNo)}
+                          style={{ backgroundColor: "#0d47a1", color: "#fff", border: "none", borderRadius: "5px", padding: "9px 18px", fontWeight: "bold", cursor: "pointer" }}
+                        >
+                          {payingFee ? "Processing..." : "💳 Pay ₹100 Now"}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div style={{ background: "#e8f5e9", border: "1px solid #a5d6a7", borderRadius: "8px", padding: "12px", margin: "14px auto", maxWidth: "420px", fontSize: "12.5px", color: "#1b5e20" }}>
+                      <strong>✅ Payment Receipt</strong>
+                      <div>Transaction Ref: {paymentReceipt.transactionRef}</div>
+                      <div>Payment ID: {paymentReceipt.paymentId} | Method: {paymentReceipt.paymentMethod}</div>
+                      <div>Amount Paid: ₹{paymentReceipt.amount} | Status: {paymentReceipt.status}</div>
+                    </div>
+                  )}
+
+                  <div style={{ display: "flex", gap: "10px", justifyContent: "center", marginTop: "12px" }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStep(1);
+                        setPortalMode("status");
+                        handleCheckStatus(null, submittedAppNo);
+                      }}
+                      style={{ backgroundColor: "#2e7d32", color: "#ffffff", border: "none", borderRadius: "5px", padding: "10px 22px", fontWeight: "bold", cursor: "pointer" }}
+                    >
+                      Track Application Status
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setStep(1); setSubmittedAppNo(""); setPortalMode("admitCard"); }}
+                      style={{ backgroundColor: "#1565c0", color: "#ffffff", border: "none", borderRadius: "5px", padding: "10px 22px", fontWeight: "bold", cursor: "pointer" }}
+                    >
+                      Return to Login
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* VIEW 5: Application Status Tracker */}
+          {portalMode === "status" && (
+            <div>
+              <h3 style={{ fontSize: "20px", fontWeight: "bold", textAlign: "center", margin: "0 0 4px 0", color: "#0d233a" }}>
+                CHECK APPLICATION STATUS
+              </h3>
+              <p style={{ fontSize: "13px", textAlign: "center", color: "#5f6c7b", margin: "0 0 16px 0" }}>
+                Track verification, payment, exam center, room, and roll number allocation
+              </p>
+
+              <form onSubmit={handleCheckStatus} style={{ display: "flex", gap: "8px", marginBottom: "16px" }}>
+                <input
+                  type="text"
+                  placeholder="Enter Application No (APP...), Email, or Roll Number"
+                  value={statusQuery}
+                  onChange={(e) => setStatusQuery(e.target.value)}
+                  style={{ flex: 1, padding: "9px 12px", fontSize: "13px", border: "1px solid #ced4da", borderRadius: "5px" }}
+                  required
+                />
+                <button type="submit" disabled={loadingStatus} style={{ backgroundColor: "#1565c0", color: "#fff", border: "none", padding: "9px 18px", borderRadius: "5px", fontWeight: "bold", cursor: "pointer" }}>
+                  {loadingStatus ? "Checking..." : "Check Status"}
+                </button>
+              </form>
+
+              {statusResult && (
+                <div style={{ border: "1px solid #cfd8dc", borderRadius: "8px", padding: "14px 16px", background: "#f8faff" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
+                    <strong style={{ fontSize: "15px", color: "#0d233a" }}>{statusResult.name || "Applicant"}</strong>
+                    <span style={{ background: "#e3f2fd", color: "#0d47a1", padding: "4px 10px", borderRadius: "12px", fontWeight: "bold", fontSize: "11.5px" }}>
+                      {statusResult.applicationStatus || "PENDING"}
+                    </span>
+                  </div>
+                  <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px" }}>
+                    <tbody>
+                      <tr>
+                        <td style={{ padding: "6px 0", fontWeight: "bold", color: "#546e7a", width: "38%" }}>Application No:</td>
+                        <td style={{ padding: "6px 0", color: "#263238" }}>{statusResult.applicationNumber || "—"}</td>
+                      </tr>
+                      <tr>
+                        <td style={{ padding: "6px 0", fontWeight: "bold", color: "#546e7a" }}>Roll Number:</td>
+                        <td style={{ padding: "6px 0", color: "#b71c1c", fontWeight: "bold" }}>{statusResult.rollNumber || "PENDING"}</td>
+                      </tr>
+                      <tr>
+                        <td style={{ padding: "6px 0", fontWeight: "bold", color: "#546e7a" }}>Payment Status:</td>
+                        <td style={{ padding: "6px 0", color: "#263238" }}>{statusResult.paymentStatus || "UNPAID"}</td>
+                      </tr>
+                      <tr>
+                        <td style={{ padding: "6px 0", fontWeight: "bold", color: "#546e7a" }}>Exam Center / Room:</td>
+                        <td style={{ padding: "6px 0", color: "#263238" }}>
+                          {statusResult.examCenter || "Not Allocated Yet"} {statusResult.roomNumber ? `(${statusResult.roomNumber})` : ""}
+                        </td>
+                      </tr>
+                      {statusResult.remarks && (
+                        <tr>
+                          <td style={{ padding: "6px 0", fontWeight: "bold", color: "#546e7a" }}>Admin Remarks:</td>
+                          <td style={{ padding: "6px 0", color: "#37474f" }}>{statusResult.remarks}</td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+
+                  {statusResult.paymentStatus !== "PAID" && statusResult.applicationNumber && (
+                    <div style={{ marginTop: "12px", padding: "10px 12px", background: "#fff8e1", border: "1px solid #ffe082", borderRadius: "6px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+                      <span style={{ fontSize: "12.5px", fontWeight: "bold", color: "#e65100" }}>
+                        Fee Pending (₹100)
+                      </span>
+                      <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                        <select
+                          value={paymentMethod}
+                          onChange={(e) => setPaymentMethod(e.target.value)}
+                          style={{ padding: "6px 8px", borderRadius: "4px", border: "1px solid #ced4da", fontSize: "12px" }}
+                        >
+                          <option value="UPI">UPI</option>
+                          <option value="CARD">Card</option>
+                          <option value="NETBANKING">NetBanking</option>
+                        </select>
+                        <button
+                          type="button"
+                          disabled={payingFee}
+                          onClick={() => handlePayApplicationFee(statusResult.applicationNumber)}
+                          style={{ backgroundColor: "#ef6c00", color: "#fff", border: "none", padding: "7px 14px", borderRadius: "5px", fontWeight: "bold", cursor: "pointer", fontSize: "12px" }}
+                        >
+                          {payingFee ? "Processing..." : "Pay ₹100 Fee"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {statusResult.rollNumber && statusResult.rollNumber !== "PENDING" && (
+                    <div style={{ marginTop: "12px", textAlign: "right" }}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBsfRoll(statusResult.rollNumber);
+                          setCandidateData(statusResult);
+                          setPortalMode("admitCard");
+                        }}
+                        style={{ backgroundColor: "#2e7d32", color: "#fff", border: "none", padding: "8px 14px", borderRadius: "5px", fontWeight: "bold", cursor: "pointer", fontSize: "12.5px" }}
+                      >
+                        View &amp; Download Admit Card →
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -666,13 +1113,16 @@ export default function CandidatePortal({ onBackToDashboard }) {
         </div>
       </main>
 
-      {/* 5. Portal Footer */}
+      {/* 5. Official Government Footer */}
       <footer style={{ backgroundColor: "#ffffff", borderTop: "1px solid #cfd8dc", padding: "16px 20px", textAlign: "center", marginTop: "auto" }}>
         <div style={{ fontSize: "12px", fontWeight: "600", color: "#37474f" }}>
-          Exam Management System — Online Candidate &amp; Admit Card Portal
+          <span>Website Policies</span> | <span>Terms &amp; Conditions</span> | <span>Helpdesk: 011-24364851</span> | <span>Contact Us</span>
         </div>
         <p style={{ margin: "4px 0 0 0", fontSize: "11px", color: "#607d8b" }}>
-          Academic / Demo Project built with Spring Boot &amp; React. Not affiliated with any government agency.
+          Content Owned &amp; Provided by Directorate General Border Security Force, Ministry of Home Affairs, Government of India.
+        </p>
+        <p style={{ margin: "2px 0 0 0", fontSize: "10.5px", color: "#90a4ae" }}>
+          Designed and Maintained for Central Armed Police Forces Recruitment Examination.
         </p>
       </footer>
     </div>

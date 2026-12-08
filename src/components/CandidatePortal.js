@@ -226,10 +226,58 @@ export default function CandidatePortal({ onBackToDashboard }) {
     }
   };
 
+  const validateStrongPassword = (pwd) => {
+    if (!pwd || pwd.length < 6) {
+      return "Password must be at least 6 characters long and include uppercase, lowercase, number, and special character (e.g., Smodi@2000).";
+    }
+    const missing = [];
+    if (!/[A-Z]/.test(pwd)) missing.push("1 uppercase letter (A-Z)");
+    if (!/[a-z]/.test(pwd)) missing.push("1 lowercase letter (a-z)");
+    if (!/[0-9]/.test(pwd)) missing.push("1 number (0-9)");
+    if (!/[^A-Za-z0-9]/.test(pwd)) missing.push("1 special character (e.g., @, #, $, !)");
+    if (missing.length > 0) {
+      return `Password must include ${missing.join(", ")} (e.g., Smodi@2000).`;
+    }
+    return "";
+  };
+
+  const renderPasswordHints = (pwd) => {
+    const checks = [
+      { label: "6+ characters", ok: pwd.length >= 6 },
+      { label: "Uppercase (A-Z)", ok: /[A-Z]/.test(pwd) },
+      { label: "Lowercase (a-z)", ok: /[a-z]/.test(pwd) },
+      { label: "Number (0-9)", ok: /[0-9]/.test(pwd) },
+      { label: "Special key (@#$!)", ok: /[^A-Za-z0-9]/.test(pwd) },
+    ];
+    return (
+      <div style={{ marginTop: "6px", fontSize: "11px", color: "#546e7a", lineHeight: 1.5 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 10px" }}>
+          {checks.map((c) => (
+            <span
+              key={c.label}
+              style={{
+                color: pwd.length === 0 ? "#607d8b" : c.ok ? "#2e7d32" : "#c62828",
+                fontWeight: pwd.length > 0 ? "bold" : "normal",
+              }}
+            >
+              {pwd.length === 0 ? "•" : c.ok ? "✓" : "✕"} {c.label}
+            </span>
+          ))}
+        </div>
+        <div style={{ color: "#607d8b", marginTop: "2px" }}>Example: Smodi@2000</div>
+      </div>
+    );
+  };
+
   // --- Registration Submission ---
   const handleRegister = async (e) => {
     e.preventDefault();
     setNotification({ text: "", type: "" });
+    const pwdError = validateStrongPassword(regPassword);
+    if (pwdError) {
+      setNotification({ text: pwdError, type: "error" });
+      return;
+    }
     try {
       const res = await fetch(`${BASE_URL}/api/auth/register`, {
         method: "POST",
@@ -264,6 +312,11 @@ export default function CandidatePortal({ onBackToDashboard }) {
   const handleForgotPassword = async (e) => {
     e.preventDefault();
     setNotification({ text: "", type: "" });
+    const pwdError = validateStrongPassword(forgotNewPassword);
+    if (pwdError) {
+      setNotification({ text: pwdError, type: "error" });
+      return;
+    }
     if (forgotNewPassword !== forgotConfirmPassword) {
       setNotification({ text: "New password and Confirm password do not match.", type: "error" });
       return;
@@ -889,17 +942,17 @@ export default function CandidatePortal({ onBackToDashboard }) {
                     </div>
                     <div style={{ marginBottom: "12px" }}>
                       <label style={{ display: "block", fontSize: "12.5px", color: "#333", fontWeight: "bold", marginBottom: "5px" }}>
-                        New Password (min 6 chars):
+                        New Password (min 6 chars, e.g., Smodi@2000):
                       </label>
                       <input
                         type="password"
                         required
-                        minLength={6}
-                        placeholder="Enter new password"
+                        placeholder="e.g., Smodi@2000"
                         value={forgotNewPassword}
                         onChange={(e) => setForgotNewPassword(e.target.value)}
                         style={{ width: "100%", padding: "9px 11px", fontSize: "13px", border: "1px solid #ced4da", borderRadius: "4px", boxSizing: "border-box" }}
                       />
+                      {renderPasswordHints(forgotNewPassword)}
                     </div>
                     <div style={{ marginBottom: "16px" }}>
                       <label style={{ display: "block", fontSize: "12.5px", color: "#333", fontWeight: "bold", marginBottom: "5px" }}>
@@ -1019,15 +1072,18 @@ export default function CandidatePortal({ onBackToDashboard }) {
                 </div>
 
                 <div style={{ marginBottom: "14px" }}>
-                  <label style={{ display: "block", fontSize: "12.5px", color: "#333", fontWeight: "bold", marginBottom: "5px" }}>Create Password:</label>
+                  <label style={{ display: "block", fontSize: "12.5px", color: "#333", fontWeight: "bold", marginBottom: "5px" }}>
+                    Create Password (min 6 chars, e.g., Smodi@2000):
+                  </label>
                   <input
                     type="password"
                     required
-                    placeholder="••••••••"
+                    placeholder="e.g., Smodi@2000"
                     value={regPassword}
                     onChange={(e) => setRegPassword(e.target.value)}
                     style={{ width: "100%", padding: "9px 11px", fontSize: "13px", border: "1px solid #ced4da", borderRadius: "4px", boxSizing: "border-box" }}
                   />
+                  {renderPasswordHints(regPassword)}
                 </div>
 
                 <div style={{ textAlign: "center", marginTop: "22px" }}>

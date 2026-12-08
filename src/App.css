@@ -84,22 +84,104 @@ body {
 }
 
 /* ===========================
-   BUTTONS
+   BUTTONS & ANIMATED BORDER
 =========================== */
 
+@keyframes btnBorderFlow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
 button {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  z-index: 0;
   padding: 8px 18px;
   border: none;
   color: white;
   cursor: pointer;
-  border-radius: 4px;
+  border-radius: 6px;
   font-weight: bold;
-  transition: 0.3s;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.26s ease,
+    filter 0.24s ease,
+    opacity 0.2s ease;
+}
+
+button:not(:disabled)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 2px;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    #ff9933,
+    #38bdf8,
+    #1d4ed8,
+    #138808,
+    #f59e0b,
+    #ff9933
+  );
+  background-size: 300% 100%;
+  animation: btnBorderFlow 3s linear infinite;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+}
+
+button:not(:disabled)::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -130%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(
+    120deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.38) 50%,
+    transparent 100%
+  );
+  transform: skewX(-20deg);
+  transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  z-index: 1;
 }
 
 button:hover:not(:disabled) {
-  opacity: 0.9;
-  transform: translateY(-2px);
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 6px 18px rgba(21, 101, 192, 0.28), 0 0 12px rgba(56, 189, 248, 0.32);
+  filter: brightness(1.04);
+}
+
+button:hover:not(:disabled)::before {
+  animation-duration: 1.2s;
+}
+
+button:hover:not(:disabled)::after {
+  left: 140%;
+}
+
+button:active:not(:disabled) {
+  transform: translateY(0) scale(0.96);
+  box-shadow: 0 2px 8px rgba(13, 71, 161, 0.22);
+}
+
+button:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
 }
 
 button:disabled {

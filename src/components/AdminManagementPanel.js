@@ -405,22 +405,23 @@ export default function AdminManagementPanel({ onViewAdmitCard, onAuthExpired })
                       </td>
                       <td style={styles.td}>
                         <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-                          <a
-                            href={`${API_BASE_URL}/api/admitcard/photo/${encodeURIComponent(idOrRoll)}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            style={styles.docLink}
-                          >
-                            Photo
-                          </a>
-                          <a
-                            href={`${API_BASE_URL}/api/admitcard/certificate/${encodeURIComponent(idOrRoll)}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            style={styles.docLink}
-                          >
-                            Cert
-                          </a>
+                          {[
+                            { label: "Photo", path: "photo" },
+                            { label: "Sign", path: "signature" },
+                            { label: "Cert", path: "certificate" },
+                            { label: "Aadhaar", path: "aadhaar" },
+                            { label: "Thumb", path: "thumb" },
+                          ].map((doc) => (
+                            <a
+                              key={doc.path}
+                              href={`${API_BASE_URL}/api/admitcard/${doc.path}/${encodeURIComponent(idOrRoll)}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              style={styles.docLink}
+                            >
+                              {doc.label}
+                            </a>
+                          ))}
                         </div>
                       </td>
                       <td style={styles.td}>

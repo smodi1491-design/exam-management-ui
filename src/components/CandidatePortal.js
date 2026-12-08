@@ -55,9 +55,9 @@ export default function CandidatePortal({ onBackToDashboard }) {
   const [regEmail, setRegEmail] = useState("");
   const [regMobile, setRegMobile] = useState("");
   const [regPassword, setRegPassword] = useState("");
+  const [regSuccess, setRegSuccess] = useState(false);
 
-  // --- 4. Multi-Step Application Form State ---
-  const [step, setStep] = useState(1);
+  // --- 4. Unified Application Form State ---
   const [formData, setFormData] = useState({
     name: "",
     fatherName: "",
@@ -66,6 +66,7 @@ export default function CandidatePortal({ onBackToDashboard }) {
     dob: "",
     category: "General",
     postName: "Constable (GD)",
+    aadhaarNumber: "",
     email: "",
     mobile: "",
     address: "",
@@ -75,6 +76,8 @@ export default function CandidatePortal({ onBackToDashboard }) {
   const [photoFile, setPhotoFile] = useState(null);
   const [signatureFile, setSignatureFile] = useState(null);
   const [certificateFile, setCertificateFile] = useState(null);
+  const [aadhaarFile, setAadhaarFile] = useState(null);
+  const [thumbFile, setThumbFile] = useState(null);
   const [submittedAppNo, setSubmittedAppNo] = useState("");
 
   // --- 5. Application Status Tracker State ---
@@ -119,6 +122,9 @@ export default function CandidatePortal({ onBackToDashboard }) {
     if (mode !== "login") {
       setForgotMode(false);
     }
+    if (mode !== "register") {
+      setRegSuccess(false);
+    }
   };
 
   const handleBack = () => {
@@ -131,8 +137,8 @@ export default function CandidatePortal({ onBackToDashboard }) {
       setCandidateData(null);
       return;
     }
-    if (portalMode === "apply" && step > 1) {
-      setStep(step - 1);
+    if (portalMode === "apply" && submittedAppNo) {
+      setSubmittedAppNo("");
       return;
     }
     if (modeHistory.length > 0) {
@@ -290,15 +296,19 @@ export default function CandidatePortal({ onBackToDashboard }) {
       });
       const data = await res.json();
       if (res.ok) {
-        setNotification({ text: "Registration successful! You may now fill your Application Form.", type: "success" });
+        setRegSuccess(true);
+        setNotification({
+          text: "Registration successful! Your account has been created. You can now sign in or open the Application Form.",
+          type: "success",
+        });
+        setLoginEmail(regEmail.trim());
         setFormData((prev) => ({
           ...prev,
           name: regFullName,
           email: regEmail,
           mobile: regMobile,
         }));
-        setStep(1);
-        setPortalMode("apply");
+        setRegPassword("");
       } else {
         setNotification({ text: data.message || "Registration failed", type: "error" });
       }
@@ -347,37 +357,43 @@ export default function CandidatePortal({ onBackToDashboard }) {
     }
   };
 
-  const handleNextStep1 = () => {
-    if (!formData.name.trim() || !formData.fatherName.trim() || !formData.motherName.trim() || !formData.dob) {
-      setNotification({ text: "Please fill Candidate Name, Father's Name, Mother's Name, and DOB.", type: "error" });
-      return;
-    }
-    setNotification({ text: "", type: "" });
-    setStep(2);
-  };
-
-  const handleNextStep2 = () => {
-    if (!formData.email.trim() || !formData.mobile.trim() || !formData.district.trim() || !formData.state.trim() || !formData.address.trim()) {
-      setNotification({ text: "Please fill Email, Mobile, District, State, and Address.", type: "error" });
-      return;
-    }
-    setNotification({ text: "", type: "" });
-    setStep(3);
-  };
-
   // --- Online Application Submission ---
   const handleApplySubmit = async (e) => {
     e.preventDefault();
     setNotification({ text: "", type: "" });
+
+    if (
+      !formData.name.trim() ||
+      !formData.fatherName.trim() ||
+      !formData.motherName.trim() ||
+      !formData.dob ||
+      !formData.email.trim() ||
+      !formData.mobile.trim() ||
+      !formData.district.trim() ||
+      !formData.state.trim() ||
+      !formData.address.trim()
+    ) {
+      setNotification({ text: "Please fill all required Candidate Details before submitting.", type: "error" });
+      return;
+    }
+
+    const cleanMobile = formData.mobile.replace(/\D/g, "");
+    if (cleanMobile.length !== 10) {
+      setNotification({ text: "Mobile Number must be exactly 10 digits.", type: "error" });
+      return;
+    }
+
     setLoadingApply(true);
 
     const submissionData = new FormData();
     Object.keys(formData).forEach((key) => {
-      submissionData.append(key, formData[key]);
+      submissionData.append(key, key === "mobile" ? cleanMobile : formData[key]);
     });
     if (photoFile) submissionData.append("photo", photoFile);
     if (signatureFile) submissionData.append("signature", signatureFile);
     if (certificateFile) submissionData.append("certificate", certificateFile);
+    if (aadhaarFile) submissionData.append("aadhaarCard", aadhaarFile);
+    if (thumbFile) submissionData.append("thumbPhoto", thumbFile);
 
     try {
       const res = await fetch(`${BASE_URL}/api/candidate-portal/apply`, {
@@ -388,7 +404,7 @@ export default function CandidatePortal({ onBackToDashboard }) {
       if (res.ok && result.success) {
         setSubmittedAppNo(result.applicationNumber);
         setStatusQuery(result.applicationNumber);
-        setStep(4);
+        setNotification({ text: "Application & uploaded documents saved to database successfully!", type: "success" });
       } else {
         setNotification({ text: result.message || "Form submission failed.", type: "error" });
       }
@@ -582,10 +598,11 @@ export default function CandidatePortal({ onBackToDashboard }) {
               { id: "home", label: "Home & Notices" },
               { id: "admitCard", label: "Admit Card Login" },
               { id: "login", label: "Candidate Login" },
-              { id: "register", label: "New Registration (Apply)" },
+              { id: "register", label: "New Registration" },
+              { id: "apply", label: "Application Form" },
               { id: "status", label: "Check Status" },
             ].map((tab) => {
-              const active = portalMode === tab.id || (tab.id === "register" && portalMode === "apply");
+              const active = portalMode === tab.id;
               return (
                 <button
                   key={tab.id}
@@ -995,7 +1012,7 @@ export default function CandidatePortal({ onBackToDashboard }) {
                     Signed in as {loggedUser.email}
                   </p>
                   <div style={{ display: "flex", gap: "10px", justifyContent: "center", flexWrap: "wrap" }}>
-                    <button type="button" onClick={() => { setStep(1); setPortalMode("apply"); }} style={{ backgroundColor: "#2e7d32", color: "#fff", border: "none", padding: "10px 16px", borderRadius: "5px", fontWeight: "bold", cursor: "pointer" }}>
+                    <button type="button" onClick={() => { setSubmittedAppNo(""); switchMode("apply"); }} style={{ backgroundColor: "#2e7d32", color: "#fff", border: "none", padding: "10px 16px", borderRadius: "5px", fontWeight: "bold", cursor: "pointer" }}>
                       Fill Application Form
                     </button>
                     <button
@@ -1087,55 +1104,84 @@ export default function CandidatePortal({ onBackToDashboard }) {
 
                 <div style={{ textAlign: "center", marginTop: "22px" }}>
                   <button type="submit" style={{ backgroundColor: "#1565c0", color: "#ffffff", border: "none", borderRadius: "5px", padding: "10px 32px", fontSize: "14px", fontWeight: "bold", cursor: "pointer" }}>
-                    Complete Registration &amp; Apply →
+                    Complete Registration
                   </button>
                 </div>
               </form>
+
+              {regSuccess && (
+                <div style={{ marginTop: "18px", padding: "14px", backgroundColor: "#e8f5e9", border: "1px solid #a5d6a7", borderRadius: "8px", textAlign: "center" }}>
+                  <div style={{ fontWeight: "bold", color: "#1b5e20", fontSize: "14px", marginBottom: "6px" }}>
+                    ✅ Registration Completed Successfully!
+                  </div>
+                  <div style={{ fontSize: "12.5px", color: "#2e7d32", marginBottom: "12px" }}>
+                    Registered Account: <strong>{regFullName}</strong> ({regEmail})
+                  </div>
+                  <div style={{ display: "flex", gap: "10px", justifyContent: "center", flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      onClick={() => switchMode("login")}
+                      style={{ backgroundColor: "#1565c0", color: "#fff", border: "none", borderRadius: "5px", padding: "8px 16px", fontSize: "12.5px", fontWeight: "bold", cursor: "pointer" }}
+                    >
+                      Go to Candidate Login
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setSubmittedAppNo(""); switchMode("apply"); }}
+                      style={{ backgroundColor: "#2e7d32", color: "#fff", border: "none", borderRadius: "5px", padding: "8px 16px", fontSize: "12.5px", fontWeight: "bold", cursor: "pointer" }}
+                    >
+                      Open Application Form
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
-          {/* VIEW 4: Multi-Step Application Form */}
+          {/* VIEW 4: Unified Single-Page Online Application Form */}
           {portalMode === "apply" && (
             <div>
-              {step < 4 && (
-                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "16px", borderBottom: "1px solid #eceff1", paddingBottom: "8px", fontSize: "12px", fontWeight: "bold" }}>
-                  <span style={{ color: step === 1 ? "#0d47a1" : "#2e7d32", borderBottom: step === 1 ? "2px solid #0d47a1" : "none", paddingBottom: "5px" }}>1. Personal Info</span>
-                  <span style={{ color: step === 2 ? "#0d47a1" : step > 2 ? "#2e7d32" : "#90a4ae" }}>2. Address &amp; Post</span>
-                  <span style={{ color: step === 3 ? "#0d47a1" : "#90a4ae" }}>3. Photo, Sign &amp; Certificate</span>
-                </div>
-              )}
+              {!submittedAppNo ? (
+                <form onSubmit={handleApplySubmit}>
+                  <h3 style={{ fontSize: "20px", fontWeight: "bold", textAlign: "center", margin: "0 0 4px 0", color: "#0d233a" }}>
+                    ONLINE APPLICATION FORM
+                  </h3>
+                  <p style={{ fontSize: "12.5px", textAlign: "center", color: "#5f6c7b", margin: "0 0 18px 0" }}>
+                    Fill all candidate details and upload photo, signature, certificates, Aadhaar card &amp; biometric thumb photo
+                  </p>
 
-              {step === 1 && (
-                <div>
-                  <h4 style={{ color: "#0d47a1", margin: "0 0 14px 0", fontSize: "15px" }}>Step 1: Personal Details</h4>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+                  {/* Section 1: Candidate Details */}
+                  <h4 style={{ color: "#0d47a1", margin: "0 0 10px 0", fontSize: "14.5px", borderBottom: "1px solid #e2e8f0", paddingBottom: "6px" }}>
+                    1. Candidate Details
+                  </h4>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "12px", marginBottom: "18px" }}>
                     <div>
-                      <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>Candidate Name</label>
-                      <input type="text" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} style={{ width: "100%", padding: "8px", boxSizing: "border-box" }} required />
+                      <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>Candidate Name *</label>
+                      <input type="text" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} style={{ width: "100%", padding: "8px", boxSizing: "border-box", border: "1px solid #ced4da", borderRadius: "4px" }} required />
                     </div>
                     <div>
-                      <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>Father&apos;s Name</label>
-                      <input type="text" value={formData.fatherName} onChange={(e) => setFormData({ ...formData, fatherName: e.target.value })} style={{ width: "100%", padding: "8px", boxSizing: "border-box" }} required />
+                      <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>Father&apos;s Name *</label>
+                      <input type="text" value={formData.fatherName} onChange={(e) => setFormData({ ...formData, fatherName: e.target.value })} style={{ width: "100%", padding: "8px", boxSizing: "border-box", border: "1px solid #ced4da", borderRadius: "4px" }} required />
                     </div>
                     <div>
-                      <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>Mother&apos;s Name</label>
-                      <input type="text" value={formData.motherName} onChange={(e) => setFormData({ ...formData, motherName: e.target.value })} style={{ width: "100%", padding: "8px", boxSizing: "border-box" }} required />
+                      <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>Mother&apos;s Name *</label>
+                      <input type="text" value={formData.motherName} onChange={(e) => setFormData({ ...formData, motherName: e.target.value })} style={{ width: "100%", padding: "8px", boxSizing: "border-box", border: "1px solid #ced4da", borderRadius: "4px" }} required />
                     </div>
                     <div>
-                      <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>Gender</label>
-                      <select value={formData.gender} onChange={(e) => setFormData({ ...formData, gender: e.target.value })} style={{ width: "100%", padding: "8px", boxSizing: "border-box" }}>
+                      <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>Gender *</label>
+                      <select value={formData.gender} onChange={(e) => setFormData({ ...formData, gender: e.target.value })} style={{ width: "100%", padding: "8px", boxSizing: "border-box", border: "1px solid #ced4da", borderRadius: "4px", background: "#fff" }}>
                         <option value="Male">Male</option>
                         <option value="Female">Female</option>
                         <option value="Other">Other</option>
                       </select>
                     </div>
                     <div>
-                      <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>Date of Birth</label>
-                      <input type="date" value={formData.dob} onChange={(e) => setFormData({ ...formData, dob: e.target.value })} style={{ width: "100%", padding: "8px", boxSizing: "border-box" }} required />
+                      <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>Date of Birth *</label>
+                      <input type="date" value={formData.dob} onChange={(e) => setFormData({ ...formData, dob: e.target.value })} style={{ width: "100%", padding: "8px", boxSizing: "border-box", border: "1px solid #ced4da", borderRadius: "4px" }} required />
                     </div>
                     <div>
-                      <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>Category</label>
-                      <select value={formData.category} onChange={(e) => setFormData({ ...formData, category: e.target.value })} style={{ width: "100%", padding: "8px", boxSizing: "border-box" }}>
+                      <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>Category *</label>
+                      <select value={formData.category} onChange={(e) => setFormData({ ...formData, category: e.target.value })} style={{ width: "100%", padding: "8px", boxSizing: "border-box", border: "1px solid #ced4da", borderRadius: "4px", background: "#fff" }}>
                         <option value="General">General</option>
                         <option value="OBC">OBC</option>
                         <option value="SC">SC</option>
@@ -1143,84 +1189,86 @@ export default function CandidatePortal({ onBackToDashboard }) {
                         <option value="EWS">EWS</option>
                       </select>
                     </div>
-                  </div>
-                  <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "18px" }}>
-                    <button type="button" onClick={handleNextStep1} style={{ backgroundColor: "#1565c0", color: "#ffffff", border: "none", borderRadius: "5px", padding: "10px 24px", fontWeight: "bold", cursor: "pointer" }}>
-                      Next: Address &amp; Post →
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {step === 2 && (
-                <div>
-                  <h4 style={{ color: "#0d47a1", margin: "0 0 14px 0", fontSize: "15px" }}>Step 2: Post &amp; Communication Address</h4>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
                     <div>
                       <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>Post Applied</label>
-                      <input type="text" value={formData.postName} onChange={(e) => setFormData({ ...formData, postName: e.target.value })} style={{ width: "100%", padding: "8px", boxSizing: "border-box" }} />
+                      <input type="text" value={formData.postName} onChange={(e) => setFormData({ ...formData, postName: e.target.value })} style={{ width: "100%", padding: "8px", boxSizing: "border-box", border: "1px solid #ced4da", borderRadius: "4px" }} />
                     </div>
                     <div>
-                      <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>Email</label>
-                      <input type="email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} style={{ width: "100%", padding: "8px", boxSizing: "border-box" }} required />
+                      <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>Aadhaar Number</label>
+                      <input type="text" maxLength={12} placeholder="12-digit Aadhaar No." value={formData.aadhaarNumber} onChange={(e) => setFormData({ ...formData, aadhaarNumber: e.target.value })} style={{ width: "100%", padding: "8px", boxSizing: "border-box", border: "1px solid #ced4da", borderRadius: "4px" }} />
                     </div>
                     <div>
-                      <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>Mobile Number</label>
-                      <input type="text" value={formData.mobile} onChange={(e) => setFormData({ ...formData, mobile: e.target.value })} style={{ width: "100%", padding: "8px", boxSizing: "border-box" }} required />
+                      <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>Email Address *</label>
+                      <input type="email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} style={{ width: "100%", padding: "8px", boxSizing: "border-box", border: "1px solid #ced4da", borderRadius: "4px" }} required />
                     </div>
                     <div>
-                      <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>District</label>
-                      <input type="text" value={formData.district} onChange={(e) => setFormData({ ...formData, district: e.target.value })} style={{ width: "100%", padding: "8px", boxSizing: "border-box" }} required />
+                      <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>Mobile Number *</label>
+                      <input type="text" placeholder="10-digit mobile" value={formData.mobile} onChange={(e) => setFormData({ ...formData, mobile: e.target.value })} style={{ width: "100%", padding: "8px", boxSizing: "border-box", border: "1px solid #ced4da", borderRadius: "4px" }} required />
                     </div>
                     <div>
-                      <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>State</label>
-                      <input type="text" value={formData.state} onChange={(e) => setFormData({ ...formData, state: e.target.value })} style={{ width: "100%", padding: "8px", boxSizing: "border-box" }} required />
+                      <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>District *</label>
+                      <input type="text" value={formData.district} onChange={(e) => setFormData({ ...formData, district: e.target.value })} style={{ width: "100%", padding: "8px", boxSizing: "border-box", border: "1px solid #ced4da", borderRadius: "4px" }} required />
                     </div>
-                    <div style={{ gridColumn: "span 2" }}>
-                      <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>Complete Address</label>
-                      <textarea rows={2} value={formData.address} onChange={(e) => setFormData({ ...formData, address: e.target.value })} style={{ width: "100%", padding: "8px", boxSizing: "border-box" }} required />
+                    <div>
+                      <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>State *</label>
+                      <input type="text" value={formData.state} onChange={(e) => setFormData({ ...formData, state: e.target.value })} style={{ width: "100%", padding: "8px", boxSizing: "border-box", border: "1px solid #ced4da", borderRadius: "4px" }} required />
+                    </div>
+                    <div style={{ gridColumn: "1 / -1" }}>
+                      <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>Complete Address *</label>
+                      <textarea rows={2} value={formData.address} onChange={(e) => setFormData({ ...formData, address: e.target.value })} style={{ width: "100%", padding: "8px", boxSizing: "border-box", border: "1px solid #ced4da", borderRadius: "4px" }} required />
                     </div>
                   </div>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginTop: "18px" }}>
-                    <button type="button" onClick={() => setStep(1)} style={{ backgroundColor: "#78909c", color: "#fff", border: "none", borderRadius: "5px", padding: "10px 20px", fontWeight: "bold", cursor: "pointer" }}>← Back</button>
-                    <button type="button" onClick={handleNextStep2} style={{ backgroundColor: "#1565c0", color: "#ffffff", border: "none", borderRadius: "5px", padding: "10px 24px", fontWeight: "bold", cursor: "pointer" }}>Next: Uploads →</button>
-                  </div>
-                </div>
-              )}
 
-              {step === 3 && (
-                <div>
-                  <h4 style={{ color: "#0d47a1", margin: "0 0 14px 0", fontSize: "15px" }}>Step 3: Document Attachments</h4>
+                  {/* Section 2: Document & Biometric Uploads */}
+                  <h4 style={{ color: "#0d47a1", margin: "0 0 10px 0", fontSize: "14.5px", borderBottom: "1px solid #e2e8f0", paddingBottom: "6px" }}>
+                    2. Upload Photo, Signature, Certificates, Aadhaar Card &amp; Biometric Thumb Photo
+                  </h4>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "12px" }}>
-                    <div style={{ background: "#f8f9fa", border: "1px dashed #90caf9", padding: "12px", borderRadius: "6px" }}>
-                      <label style={{ display: "block", fontSize: "12.5px", fontWeight: "bold", marginBottom: "6px" }}>Passport Size Photo</label>
-                      <input type="file" accept="image/*" onChange={(e) => setPhotoFile(e.target.files[0])} />
-                      {photoFile && <small style={{ color: "#2e7d32", display: "block", marginTop: "4px" }}>Selected: {photoFile.name}</small>}
-                    </div>
-
-                    <div style={{ background: "#f8f9fa", border: "1px dashed #90caf9", padding: "12px", borderRadius: "6px" }}>
-                      <label style={{ display: "block", fontSize: "12.5px", fontWeight: "bold", marginBottom: "6px" }}>Candidate Signature</label>
-                      <input type="file" accept="image/*" onChange={(e) => setSignatureFile(e.target.files[0])} />
-                      {signatureFile && <small style={{ color: "#2e7d32", display: "block", marginTop: "4px" }}>Selected: {signatureFile.name}</small>}
-                    </div>
-
-                    <div style={{ background: "#f8f9fa", border: "1px dashed #90caf9", padding: "12px", borderRadius: "6px" }}>
-                      <label style={{ display: "block", fontSize: "12.5px", fontWeight: "bold", marginBottom: "6px" }}>Certificate (PDF / Image)</label>
-                      <input type="file" accept="application/pdf,image/*" onChange={(e) => setCertificateFile(e.target.files[0])} />
-                      {certificateFile && <small style={{ color: "#2e7d32", display: "block", marginTop: "4px" }}>Selected: {certificateFile.name}</small>}
-                    </div>
+                    {[
+                      { label: "Passport Size Photo", accept: "image/*", file: photoFile, onChange: setPhotoFile },
+                      { label: "Candidate Signature", accept: "image/*", file: signatureFile, onChange: setSignatureFile },
+                      { label: "Educational Certificate (PDF / Image)", accept: "application/pdf,image/*", file: certificateFile, onChange: setCertificateFile },
+                      { label: "Aadhaar Card (PDF / Image)", accept: "application/pdf,image/*", file: aadhaarFile, onChange: setAadhaarFile },
+                      { label: "Biometric Thumb Impression Photo", accept: "image/*", file: thumbFile, onChange: setThumbFile },
+                    ].map((doc) => (
+                      <div key={doc.label} style={{ background: "#f8f9fa", border: "1px dashed #90caf9", padding: "12px", borderRadius: "6px" }}>
+                        <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "6px", color: "#0d233a" }}>{doc.label}</label>
+                        <input
+                          type="file"
+                          accept={doc.accept}
+                          onChange={(e) => doc.onChange(e.target.files[0] || null)}
+                          style={{ width: "100%", fontSize: "12px" }}
+                        />
+                        {doc.file && (
+                          <small style={{ color: "#2e7d32", display: "block", marginTop: "5px", fontWeight: "bold", wordBreak: "break-word" }}>
+                            ✓ {doc.file.name}
+                          </small>
+                        )}
+                      </div>
+                    ))}
                   </div>
 
-                  <div style={{ display: "flex", justifyContent: "space-between", marginTop: "22px" }}>
-                    <button type="button" onClick={() => setStep(2)} style={{ backgroundColor: "#78909c", color: "#fff", border: "none", borderRadius: "5px", padding: "10px 20px", fontWeight: "bold", cursor: "pointer" }}>← Back</button>
-                    <button type="button" onClick={handleApplySubmit} disabled={loadingApply} style={{ background: "linear-gradient(135deg, #2e7d32, #1b5e20)", color: "#fff", border: "none", padding: "10px 24px", borderRadius: "5px", cursor: "pointer", fontWeight: "bold", opacity: loadingApply ? 0.7 : 1 }}>
-                      {loadingApply ? "Submitting..." : "Confirm & Submit Application"}
+                  <div style={{ display: "flex", justifyContent: "center", marginTop: "22px" }}>
+                    <button
+                      type="submit"
+                      disabled={loadingApply}
+                      style={{
+                        background: "linear-gradient(135deg, #2e7d32, #1b5e20)",
+                        color: "#fff",
+                        border: "none",
+                        padding: "11px 30px",
+                        borderRadius: "5px",
+                        cursor: "pointer",
+                        fontSize: "14px",
+                        fontWeight: "bold",
+                        opacity: loadingApply ? 0.7 : 1,
+                      }}
+                    >
+                      {loadingApply ? "Uploading & Saving to Database..." : "Confirm & Submit Application →"}
                     </button>
                   </div>
-                </div>
-              )}
-
-              {step === 4 && (
+                </form>
+              ) : (
                 <div style={{ textAlign: "center", padding: "24px 10px" }}>
                   <div style={{ fontSize: "40px", marginBottom: "8px" }}>🎉</div>
                   <h3 style={{ color: "#2e7d32", margin: "0 0 8px 0" }}>Application Submitted Successfully!</h3>
@@ -1229,7 +1277,7 @@ export default function CandidatePortal({ onBackToDashboard }) {
                     {submittedAppNo}
                   </div>
                   <p style={{ color: "#78909c", fontSize: "12px", marginTop: "12px" }}>
-                    Your application has been stored. Pay the examination fee below to complete your application.
+                    All candidate details, photo, signature, certificate, Aadhaar card, and biometric thumb photo have been saved in the database. Pay the examination fee below to complete your application.
                   </p>
 
                   {!paymentReceipt ? (
@@ -1266,12 +1314,12 @@ export default function CandidatePortal({ onBackToDashboard }) {
                     </div>
                   )}
 
-                  <div style={{ display: "flex", gap: "10px", justifyContent: "center", marginTop: "12px" }}>
+                  <div style={{ display: "flex", gap: "10px", justifyContent: "center", marginTop: "12px", flexWrap: "wrap" }}>
                     <button
                       type="button"
                       onClick={() => {
-                        setStep(1);
-                        setPortalMode("status");
+                        setSubmittedAppNo("");
+                        switchMode("status");
                         handleCheckStatus(null, submittedAppNo);
                       }}
                       style={{ backgroundColor: "#2e7d32", color: "#ffffff", border: "none", borderRadius: "5px", padding: "10px 22px", fontWeight: "bold", cursor: "pointer" }}
@@ -1280,7 +1328,7 @@ export default function CandidatePortal({ onBackToDashboard }) {
                     </button>
                     <button
                       type="button"
-                      onClick={() => { setStep(1); setSubmittedAppNo(""); setPortalMode("admitCard"); }}
+                      onClick={() => { setSubmittedAppNo(""); switchMode("admitCard"); }}
                       style={{ backgroundColor: "#1565c0", color: "#ffffff", border: "none", borderRadius: "5px", padding: "10px 22px", fontWeight: "bold", cursor: "pointer" }}
                     >
                       Return to Login

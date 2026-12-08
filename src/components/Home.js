@@ -66,8 +66,11 @@ export default function Home({ standalone = false, onNavigateMode }) {
           Register online, submit your application with photo, signature &amp; certificates, track verification status, and download your Admit Card.
         </p>
         <div style={styles.quickGrid}>
-          <button type="button" onClick={() => go("register")} style={styles.btnGreen}>
-            New Registration / Apply
+          <button type="button" onClick={() => go("register")} style={styles.btnOutline}>
+            New Registration
+          </button>
+          <button type="button" onClick={() => go("apply")} style={styles.btnGreen}>
+            Application Form
           </button>
           <button type="button" onClick={() => go("login")} style={styles.btnPrimary}>
             Candidate Login
@@ -97,7 +100,7 @@ export default function Home({ standalone = false, onNavigateMode }) {
             Post: Constable (GD) | Exam Mode: CBT / Offline | Fee: ₹100
           </div>
           <div style={{ marginTop: "10px" }}>
-            <button type="button" onClick={() => go("register")} style={styles.applyLinkBtn}>
+            <button type="button" onClick={() => go("apply")} style={styles.applyLinkBtn}>
               Apply Online Now →
             </button>
           </div>
@@ -118,7 +121,7 @@ export default function Home({ standalone = false, onNavigateMode }) {
               <p style={{ margin: "6px 0 0 0", fontSize: "12px", color: "#37474f" }}>{n.description}</p>
             )}
             <div style={{ marginTop: "10px" }}>
-              <button type="button" onClick={() => go("register")} style={styles.applyLinkBtn}>
+              <button type="button" onClick={() => go("apply")} style={styles.applyLinkBtn}>
                 Apply for {n.postName} →
               </button>
             </div>

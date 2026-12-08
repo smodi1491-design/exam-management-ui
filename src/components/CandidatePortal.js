@@ -228,7 +228,7 @@ export default function CandidatePortal({ onBackToDashboard }) {
 
   const validateStrongPassword = (pwd) => {
     if (!pwd || pwd.length < 6) {
-      return "Password must be at least 6 characters long and include uppercase, lowercase, number, and special character (e.g., Smodi@2000).";
+      return "Password must be at least 6 characters long and include uppercase, lowercase, number, and special character.";
     }
     const missing = [];
     if (!/[A-Z]/.test(pwd)) missing.push("1 uppercase letter (A-Z)");
@@ -236,7 +236,7 @@ export default function CandidatePortal({ onBackToDashboard }) {
     if (!/[0-9]/.test(pwd)) missing.push("1 number (0-9)");
     if (!/[^A-Za-z0-9]/.test(pwd)) missing.push("1 special character (e.g., @, #, $, !)");
     if (missing.length > 0) {
-      return `Password must include ${missing.join(", ")} (e.g., Smodi@2000).`;
+      return `Password must include ${missing.join(", ")}.`;
     }
     return "";
   };
@@ -264,7 +264,6 @@ export default function CandidatePortal({ onBackToDashboard }) {
             </span>
           ))}
         </div>
-        <div style={{ color: "#607d8b", marginTop: "2px" }}>Example: Smodi@2000</div>
       </div>
     );
   };
@@ -942,12 +941,12 @@ export default function CandidatePortal({ onBackToDashboard }) {
                     </div>
                     <div style={{ marginBottom: "12px" }}>
                       <label style={{ display: "block", fontSize: "12.5px", color: "#333", fontWeight: "bold", marginBottom: "5px" }}>
-                        New Password (min 6 chars, e.g., Smodi@2000):
+                        New Password (min 6 chars):
                       </label>
                       <input
                         type="password"
                         required
-                        placeholder="e.g., Smodi@2000"
+                        placeholder="Enter new password"
                         value={forgotNewPassword}
                         onChange={(e) => setForgotNewPassword(e.target.value)}
                         style={{ width: "100%", padding: "9px 11px", fontSize: "13px", border: "1px solid #ced4da", borderRadius: "4px", boxSizing: "border-box" }}
@@ -1073,12 +1072,12 @@ export default function CandidatePortal({ onBackToDashboard }) {
 
                 <div style={{ marginBottom: "14px" }}>
                   <label style={{ display: "block", fontSize: "12.5px", color: "#333", fontWeight: "bold", marginBottom: "5px" }}>
-                    Create Password (min 6 chars, e.g., Smodi@2000):
+                    Create Password:
                   </label>
                   <input
                     type="password"
                     required
-                    placeholder="e.g., Smodi@2000"
+                    placeholder="••••••••"
                     value={regPassword}
                     onChange={(e) => setRegPassword(e.target.value)}
                     style={{ width: "100%", padding: "9px 11px", fontSize: "13px", border: "1px solid #ced4da", borderRadius: "4px", boxSizing: "border-box" }}

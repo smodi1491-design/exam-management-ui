@@ -55,6 +55,13 @@ export default function CandidatePortal({ onBackToDashboard }) {
   const [regEmail, setRegEmail] = useState("");
   const [regMobile, setRegMobile] = useState("");
   const [regPassword, setRegPassword] = useState("");
+  const [regEmailOtp, setRegEmailOtp] = useState("");
+  const [regMobileOtp, setRegMobileOtp] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpVerified, setOtpVerified] = useState(false);
+  const [sendingOtp, setSendingOtp] = useState(false);
+  const [verifyingOtp, setVerifyingOtp] = useState(false);
+  const [portalOtpPreview, setPortalOtpPreview] = useState(null);
   const [regSuccess, setRegSuccess] = useState(false);
 
   // --- 4. Unified Application Form State ---
@@ -274,6 +281,92 @@ export default function CandidatePortal({ onBackToDashboard }) {
     );
   };
 
+  // --- Send Gmail/Email & Mobile OTPs ---
+  const handleSendOtps = async () => {
+    setNotification({ text: "", type: "" });
+    if (!regFullName.trim()) {
+      setNotification({ text: "Please enter your Full Name first.", type: "error" });
+      return;
+    }
+    if (!regEmail.trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(regEmail.trim())) {
+      setNotification({ text: "Please enter a valid Email / Gmail address.", type: "error" });
+      return;
+    }
+    const cleanMobile = regMobile.replace(/\D/g, "");
+    if (cleanMobile.length !== 10) {
+      setNotification({ text: "Please enter a valid 10-digit Mobile Number.", type: "error" });
+      return;
+    }
+    const pwdError = validateStrongPassword(regPassword);
+    if (pwdError) {
+      setNotification({ text: pwdError, type: "error" });
+      return;
+    }
+
+    setSendingOtp(true);
+    try {
+      const res = await fetch(`${BASE_URL}/api/auth/send-otp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: regEmail.trim(),
+          mobileNumber: cleanMobile,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || "Could not generate OTPs.");
+      }
+      setOtpSent(true);
+      setOtpVerified(false);
+      setRegEmailOtp("");
+      setRegMobileOtp("");
+      setPortalOtpPreview(
+        data.deliveryMode === "PORTAL_DEMO"
+          ? { emailOtp: data.emailOtp, mobileOtp: data.mobileOtp }
+          : null
+      );
+      setNotification({ text: data.message, type: "success" });
+    } catch (err) {
+      setNotification({ text: err.message, type: "error" });
+    } finally {
+      setSendingOtp(false);
+    }
+  };
+
+  // --- Verify Gmail/Email & Mobile OTPs ---
+  const handleVerifyOtps = async () => {
+    setNotification({ text: "", type: "" });
+    if (!regEmailOtp.trim() || !regMobileOtp.trim()) {
+      setNotification({ text: "Please enter both the Email OTP and Mobile Number OTP.", type: "error" });
+      return;
+    }
+    setVerifyingOtp(true);
+    try {
+      const res = await fetch(`${BASE_URL}/api/auth/verify-otp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: regEmail.trim(),
+          mobileNumber: regMobile.replace(/\D/g, ""),
+          emailOtp: regEmailOtp.trim(),
+          mobileOtp: regMobileOtp.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || "OTP verification failed.");
+      }
+      setOtpVerified(true);
+      setNotification({ text: data.message, type: "success" });
+    } catch (err) {
+      setOtpVerified(false);
+      setNotification({ text: err.message, type: "error" });
+    } finally {
+      setVerifyingOtp(false);
+    }
+  };
+
   // --- Registration Submission ---
   const handleRegister = async (e) => {
     e.preventDefault();
@@ -281,6 +374,13 @@ export default function CandidatePortal({ onBackToDashboard }) {
     const pwdError = validateStrongPassword(regPassword);
     if (pwdError) {
       setNotification({ text: pwdError, type: "error" });
+      return;
+    }
+    if (!otpVerified) {
+      setNotification({
+        text: "Please send and verify both Gmail/Email OTP and Mobile Number OTP before completing registration.",
+        type: "error",
+      });
       return;
     }
     try {
@@ -298,7 +398,7 @@ export default function CandidatePortal({ onBackToDashboard }) {
       if (res.ok) {
         setRegSuccess(true);
         setNotification({
-          text: "Registration successful! Your account has been created. You can now sign in or open the Application Form.",
+          text: "Registration successful! Gmail/Email and Mobile OTP verified. You can now sign in or open the Application Form.",
           type: "success",
         });
         setLoginEmail(regEmail.trim());
@@ -309,6 +409,11 @@ export default function CandidatePortal({ onBackToDashboard }) {
           mobile: regMobile,
         }));
         setRegPassword("");
+        setRegEmailOtp("");
+        setRegMobileOtp("");
+        setOtpSent(false);
+        setOtpVerified(false);
+        setPortalOtpPreview(null);
       } else {
         setNotification({ text: data.message || "Registration failed", type: "error" });
       }
@@ -1067,13 +1172,21 @@ export default function CandidatePortal({ onBackToDashboard }) {
                 </div>
 
                 <div style={{ marginBottom: "14px" }}>
-                  <label style={{ display: "block", fontSize: "12.5px", color: "#333", fontWeight: "bold", marginBottom: "5px" }}>Email Address:</label>
+                  <label style={{ display: "block", fontSize: "12.5px", color: "#333", fontWeight: "bold", marginBottom: "5px" }}>
+                    Email / Gmail Address:
+                  </label>
                   <input
                     type="email"
                     required
-                    placeholder="name@example.com"
+                    placeholder="name@gmail.com"
                     value={regEmail}
-                    onChange={(e) => setRegEmail(e.target.value)}
+                    onChange={(e) => {
+                      setRegEmail(e.target.value);
+                      setOtpSent(false);
+                      setOtpVerified(false);
+                      setPortalOtpPreview(null);
+                      setRegSuccess(false);
+                    }}
                     style={{ width: "100%", padding: "9px 11px", fontSize: "13px", border: "1px solid #ced4da", borderRadius: "4px", boxSizing: "border-box" }}
                   />
                 </div>
@@ -1085,7 +1198,13 @@ export default function CandidatePortal({ onBackToDashboard }) {
                     required
                     placeholder="10-digit mobile number"
                     value={regMobile}
-                    onChange={(e) => setRegMobile(e.target.value)}
+                    onChange={(e) => {
+                      setRegMobile(e.target.value);
+                      setOtpSent(false);
+                      setOtpVerified(false);
+                      setPortalOtpPreview(null);
+                      setRegSuccess(false);
+                    }}
                     style={{ width: "100%", padding: "9px 11px", fontSize: "13px", border: "1px solid #ced4da", borderRadius: "4px", boxSizing: "border-box" }}
                   />
                 </div>
@@ -1105,8 +1224,86 @@ export default function CandidatePortal({ onBackToDashboard }) {
                   {renderPasswordHints(regPassword)}
                 </div>
 
-                <div style={{ textAlign: "center", marginTop: "22px" }}>
-                  <button type="submit" style={{ backgroundColor: "#1565c0", color: "#ffffff", border: "none", borderRadius: "5px", padding: "10px 32px", fontSize: "14px", fontWeight: "bold", cursor: "pointer" }}>
+                {/* OTP Verification Section */}
+                <div style={{ marginBottom: "16px", padding: "12px", backgroundColor: otpVerified ? "#e8f5e9" : "#f8faff", border: `1px solid ${otpVerified ? "#a5d6a7" : "#bbdefb"}`, borderRadius: "8px" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap", marginBottom: "8px" }}>
+                    <span style={{ fontSize: "12.5px", fontWeight: "bold", color: otpVerified ? "#1b5e20" : "#0d47a1" }}>
+                      {otpVerified ? "✅ Gmail & Mobile OTP Verified" : "🔐 Gmail & Mobile OTP Confirmation"}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={sendingOtp}
+                      onClick={handleSendOtps}
+                      style={{ backgroundColor: "#0d47a1", color: "#fff", border: "none", borderRadius: "4px", padding: "6px 12px", fontSize: "12px", fontWeight: "bold", cursor: "pointer" }}
+                    >
+                      {sendingOtp ? "Sending..." : otpSent ? "Resend OTPs" : "Send Email & Mobile OTP"}
+                    </button>
+                  </div>
+
+                  {otpSent && !otpVerified && (
+                    <div>
+                      {portalOtpPreview && (
+                        <div style={{ marginBottom: "10px", padding: "8px 10px", backgroundColor: "#fff8e1", border: "1px solid #ffe082", borderRadius: "6px", fontSize: "12px", color: "#795548" }}>
+                          <strong>Portal OTP Confirmation Codes</strong> (no external SMTP/SMS gateway configured):<br />
+                          Gmail / Email OTP: <strong>{portalOtpPreview.emailOtp}</strong> &nbsp;|&nbsp; Mobile OTP: <strong>{portalOtpPreview.mobileOtp}</strong>
+                        </div>
+                      )}
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "10px" }}>
+                        <div>
+                          <label style={{ display: "block", fontSize: "11.5px", fontWeight: "bold", marginBottom: "4px", color: "#333" }}>
+                            Email / Gmail OTP
+                          </label>
+                          <input
+                            type="text"
+                            maxLength={6}
+                            placeholder="6-digit Email OTP"
+                            value={regEmailOtp}
+                            onChange={(e) => setRegEmailOtp(e.target.value)}
+                            style={{ width: "100%", padding: "8px", fontSize: "13px", border: "1px solid #ced4da", borderRadius: "4px", boxSizing: "border-box" }}
+                          />
+                        </div>
+                        <div>
+                          <label style={{ display: "block", fontSize: "11.5px", fontWeight: "bold", marginBottom: "4px", color: "#333" }}>
+                            Mobile Number OTP
+                          </label>
+                          <input
+                            type="text"
+                            maxLength={6}
+                            placeholder="6-digit Mobile OTP"
+                            value={regMobileOtp}
+                            onChange={(e) => setRegMobileOtp(e.target.value)}
+                            style={{ width: "100%", padding: "8px", fontSize: "13px", border: "1px solid #ced4da", borderRadius: "4px", boxSizing: "border-box" }}
+                          />
+                        </div>
+                      </div>
+                      <div style={{ textAlign: "center" }}>
+                        <button
+                          type="button"
+                          disabled={verifyingOtp}
+                          onClick={handleVerifyOtps}
+                          style={{ backgroundColor: "#2e7d32", color: "#fff", border: "none", borderRadius: "4px", padding: "7px 18px", fontSize: "12.5px", fontWeight: "bold", cursor: "pointer" }}
+                        >
+                          {verifyingOtp ? "Verifying..." : "Verify Email & Mobile OTP"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div style={{ textAlign: "center", marginTop: "20px" }}>
+                  <button
+                    type="submit"
+                    style={{
+                      backgroundColor: otpVerified ? "#2e7d32" : "#1565c0",
+                      color: "#ffffff",
+                      border: "none",
+                      borderRadius: "5px",
+                      padding: "10px 32px",
+                      fontSize: "14px",
+                      fontWeight: "bold",
+                      cursor: "pointer",
+                    }}
+                  >
                     Complete Registration
                   </button>
                 </div>

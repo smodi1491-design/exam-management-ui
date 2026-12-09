@@ -1315,7 +1315,7 @@ export default function CandidatePortal({ onBackToDashboard }) {
                           : emailOtpSent && emailOtpTimer > 0
                             ? `Resend (${emailOtpTimer}s)`
                             : emailOtpSent
-                              ? "Send OTP Again"
+                              ? "Resend OTP"
                               : "Send Gmail OTP"}
                     </button>
                   </div>
@@ -1326,7 +1326,7 @@ export default function CandidatePortal({ onBackToDashboard }) {
                         <span style={{ fontSize: "11.5px", color: emailOtpTimer > 0 ? "#0d47a1" : "#c62828", fontWeight: "bold" }}>
                           {emailOtpTimer > 0
                             ? `Enter 6-digit OTP sent to ${regEmail.trim()}:`
-                            : `⚠️ Gmail OTP expired (30s completed). Click Send OTP to get a new code on ${regEmail.trim()}.`}
+                            : `⚠️ Gmail OTP expired (30s completed). Click Resend OTP to get a new code on ${regEmail.trim()}.`}
                         </span>
                         <span style={{ fontSize: "11.5px", fontWeight: "bold", padding: "2px 8px", borderRadius: "10px", background: emailOtpTimer > 10 ? "#e3f2fd" : emailOtpTimer > 0 ? "#fff3e0" : "#ffebee", color: emailOtpTimer > 10 ? "#0d47a1" : emailOtpTimer > 0 ? "#e65100" : "#c62828" }}>
                           {emailOtpTimer > 0 ? `⏱️ ${emailOtpTimer}s left` : "Expired"}
@@ -1337,12 +1337,12 @@ export default function CandidatePortal({ onBackToDashboard }) {
                           type="text"
                           maxLength={6}
                           disabled={emailOtpTimer <= 0}
-                          placeholder={emailOtpTimer > 0 ? "Enter 6-digit Gmail OTP" : "OTP expired — click Send OTP"}
+                          placeholder={emailOtpTimer > 0 ? "Enter 6-digit Gmail OTP" : "OTP expired — click Resend OTP"}
                           value={regEmailOtp}
                           onChange={(e) => setRegEmailOtp(e.target.value)}
                           style={{ flex: 1, minWidth: "150px", padding: "8px", fontSize: "13px", border: "1px solid #ced4da", borderRadius: "4px" }}
                         />
-                        {emailOtpTimer > 0 ? (
+                        {emailOtpTimer > 0 && (
                           <button
                             type="button"
                             disabled={verifyingEmailOtp}
@@ -1351,16 +1351,15 @@ export default function CandidatePortal({ onBackToDashboard }) {
                           >
                             {verifyingEmailOtp ? "Verifying..." : "Verify Gmail OTP"}
                           </button>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={sendingEmailOtp}
-                            onClick={handleSendEmailOtp}
-                            style={{ backgroundColor: "#0d47a1", color: "#fff", border: "none", borderRadius: "4px", padding: "8px 14px", fontSize: "12px", fontWeight: "bold", whiteSpace: "nowrap" }}
-                          >
-                            {sendingEmailOtp ? "Sending..." : "Send OTP"}
-                          </button>
                         )}
+                        <button
+                          type="button"
+                          disabled={sendingEmailOtp || emailOtpTimer > 0}
+                          onClick={handleSendEmailOtp}
+                          style={{ backgroundColor: emailOtpTimer > 0 ? "#90a4ae" : "#0d47a1", color: "#fff", border: "none", borderRadius: "4px", padding: "8px 14px", fontSize: "12px", fontWeight: "bold", whiteSpace: "nowrap" }}
+                        >
+                          {sendingEmailOtp ? "Sending..." : emailOtpTimer > 0 ? `Resend (${emailOtpTimer}s)` : "Resend OTP"}
+                        </button>
                       </div>
                     </div>
                   )}
@@ -1408,7 +1407,7 @@ export default function CandidatePortal({ onBackToDashboard }) {
                           : mobileOtpSent && mobileOtpTimer > 0
                             ? `Resend (${mobileOtpTimer}s)`
                             : mobileOtpSent
-                              ? "Send OTP Again"
+                              ? "Resend OTP"
                               : "Send Mobile OTP"}
                     </button>
                   </div>
@@ -1419,7 +1418,7 @@ export default function CandidatePortal({ onBackToDashboard }) {
                         <span style={{ fontSize: "11.5px", color: mobileOtpTimer > 0 ? "#0d47a1" : "#c62828", fontWeight: "bold" }}>
                           {mobileOtpTimer > 0
                             ? `Enter 6-digit SMS OTP sent to ${regMobile}:`
-                            : `⚠️ Mobile SMS OTP expired (30s completed). Click Send OTP to get a new code on ${regMobile}.`}
+                            : `⚠️ Mobile SMS OTP expired (30s completed). Click Resend OTP to get a new code on ${regMobile}.`}
                         </span>
                         <span style={{ fontSize: "11.5px", fontWeight: "bold", padding: "2px 8px", borderRadius: "10px", background: mobileOtpTimer > 10 ? "#e3f2fd" : mobileOtpTimer > 0 ? "#fff3e0" : "#ffebee", color: mobileOtpTimer > 10 ? "#0d47a1" : mobileOtpTimer > 0 ? "#e65100" : "#c62828" }}>
                           {mobileOtpTimer > 0 ? `⏱️ ${mobileOtpTimer}s left` : "Expired"}
@@ -1430,12 +1429,12 @@ export default function CandidatePortal({ onBackToDashboard }) {
                           type="text"
                           maxLength={6}
                           disabled={mobileOtpTimer <= 0}
-                          placeholder={mobileOtpTimer > 0 ? "Enter 6-digit Mobile OTP" : "OTP expired — click Send OTP"}
+                          placeholder={mobileOtpTimer > 0 ? "Enter 6-digit Mobile OTP" : "OTP expired — click Resend OTP"}
                           value={regMobileOtp}
                           onChange={(e) => setRegMobileOtp(e.target.value)}
                           style={{ flex: 1, minWidth: "150px", padding: "8px", fontSize: "13px", border: "1px solid #ced4da", borderRadius: "4px" }}
                         />
-                        {mobileOtpTimer > 0 ? (
+                        {mobileOtpTimer > 0 && (
                           <button
                             type="button"
                             disabled={verifyingMobileOtp}
@@ -1444,16 +1443,15 @@ export default function CandidatePortal({ onBackToDashboard }) {
                           >
                             {verifyingMobileOtp ? "Verifying..." : "Verify Mobile OTP"}
                           </button>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={sendingMobileOtp}
-                            onClick={handleSendMobileOtp}
-                            style={{ backgroundColor: "#0d47a1", color: "#fff", border: "none", borderRadius: "4px", padding: "8px 14px", fontSize: "12px", fontWeight: "bold", whiteSpace: "nowrap" }}
-                          >
-                            {sendingMobileOtp ? "Sending..." : "Send OTP"}
-                          </button>
                         )}
+                        <button
+                          type="button"
+                          disabled={sendingMobileOtp || mobileOtpTimer > 0}
+                          onClick={handleSendMobileOtp}
+                          style={{ backgroundColor: mobileOtpTimer > 0 ? "#90a4ae" : "#0d47a1", color: "#fff", border: "none", borderRadius: "4px", padding: "8px 14px", fontSize: "12px", fontWeight: "bold", whiteSpace: "nowrap" }}
+                        >
+                          {sendingMobileOtp ? "Sending..." : mobileOtpTimer > 0 ? `Resend (${mobileOtpTimer}s)` : "Resend OTP"}
+                        </button>
                       </div>
                     </div>
                   )}

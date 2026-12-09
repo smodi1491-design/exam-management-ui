@@ -59,10 +59,12 @@ export default function CandidatePortal({ onBackToDashboard }) {
   const [regMobileOtp, setRegMobileOtp] = useState("");
   const [emailOtpSent, setEmailOtpSent] = useState(false);
   const [emailVerified, setEmailVerified] = useState(false);
+  const [emailOtpTimer, setEmailOtpTimer] = useState(0);
   const [sendingEmailOtp, setSendingEmailOtp] = useState(false);
   const [verifyingEmailOtp, setVerifyingEmailOtp] = useState(false);
   const [mobileOtpSent, setMobileOtpSent] = useState(false);
   const [mobileVerified, setMobileVerified] = useState(false);
+  const [mobileOtpTimer, setMobileOtpTimer] = useState(0);
   const [sendingMobileOtp, setSendingMobileOtp] = useState(false);
   const [verifyingMobileOtp, setVerifyingMobileOtp] = useState(false);
   const [regSuccess, setRegSuccess] = useState(false);
@@ -117,6 +119,40 @@ export default function CandidatePortal({ onBackToDashboard }) {
   useEffect(() => {
     generateCaptcha();
   }, []);
+
+  useEffect(() => {
+    if (!emailOtpSent || emailVerified || emailOtpTimer <= 0) return;
+    const id = setTimeout(() => {
+      setEmailOtpTimer((t) => {
+        if (t <= 1) {
+          setNotification({
+            text: `Gmail OTP expired (30 seconds completed). Please click Resend OTP for ${regEmail.trim()}.`,
+            type: "error",
+          });
+          return 0;
+        }
+        return t - 1;
+      });
+    }, 1000);
+    return () => clearTimeout(id);
+  }, [emailOtpSent, emailVerified, emailOtpTimer, regEmail]);
+
+  useEffect(() => {
+    if (!mobileOtpSent || mobileVerified || mobileOtpTimer <= 0) return;
+    const id = setTimeout(() => {
+      setMobileOtpTimer((t) => {
+        if (t <= 1) {
+          setNotification({
+            text: `Mobile SMS OTP expired (30 seconds completed). Please click Resend OTP for ${regMobile}.`,
+            type: "error",
+          });
+          return 0;
+        }
+        return t - 1;
+      });
+    }, 1000);
+    return () => clearTimeout(id);
+  }, [mobileOtpSent, mobileVerified, mobileOtpTimer, regMobile]);
 
   const [modeHistory, setModeHistory] = useState([]);
 
@@ -304,8 +340,10 @@ export default function CandidatePortal({ onBackToDashboard }) {
       }
       setEmailOtpSent(true);
       setEmailVerified(false);
+      setEmailOtpTimer(data.expiresInSeconds || 30);
       setMobileOtpSent(false);
       setMobileVerified(false);
+      setMobileOtpTimer(0);
       setRegEmailOtp("");
       setNotification({ text: data.message, type: "success" });
     } catch (err) {
@@ -317,6 +355,13 @@ export default function CandidatePortal({ onBackToDashboard }) {
 
   const handleVerifyEmailOtp = async () => {
     setNotification({ text: "", type: "" });
+    if (emailOtpTimer <= 0) {
+      setNotification({
+        text: `Gmail OTP expired (30 seconds completed). Please click Resend OTP for ${regEmail.trim()}.`,
+        type: "error",
+      });
+      return;
+    }
     if (!regEmailOtp.trim()) {
       setNotification({ text: "Please enter the Gmail / Email OTP.", type: "error" });
       return;
@@ -333,6 +378,7 @@ export default function CandidatePortal({ onBackToDashboard }) {
         throw new Error(data.message || "Email OTP verification failed.");
       }
       setEmailVerified(true);
+      setEmailOtpTimer(0);
       setNotification({ text: data.message, type: "success" });
     } catch (err) {
       setEmailVerified(false);
@@ -367,6 +413,7 @@ export default function CandidatePortal({ onBackToDashboard }) {
       }
       setMobileOtpSent(true);
       setMobileVerified(false);
+      setMobileOtpTimer(data.expiresInSeconds || 30);
       setRegMobileOtp("");
       setNotification({ text: data.message, type: "success" });
     } catch (err) {
@@ -378,6 +425,13 @@ export default function CandidatePortal({ onBackToDashboard }) {
 
   const handleVerifyMobileOtp = async () => {
     setNotification({ text: "", type: "" });
+    if (mobileOtpTimer <= 0) {
+      setNotification({
+        text: `Mobile SMS OTP expired (30 seconds completed). Please click Resend OTP for ${regMobile}.`,
+        type: "error",
+      });
+      return;
+    }
     if (!regMobileOtp.trim()) {
       setNotification({ text: "Please enter the Mobile Number OTP.", type: "error" });
       return;
@@ -394,6 +448,7 @@ export default function CandidatePortal({ onBackToDashboard }) {
         throw new Error(data.message || "Mobile OTP verification failed.");
       }
       setMobileVerified(true);
+      setMobileOtpTimer(0);
       setNotification({ text: data.message, type: "success" });
     } catch (err) {
       setMobileVerified(false);
@@ -1224,15 +1279,17 @@ export default function CandidatePortal({ onBackToDashboard }) {
                         setRegEmail(e.target.value);
                         setEmailOtpSent(false);
                         setEmailVerified(false);
+                        setEmailOtpTimer(0);
                         setMobileOtpSent(false);
                         setMobileVerified(false);
+                        setMobileOtpTimer(0);
                         setRegSuccess(false);
                       }}
                       style={{ flex: 1, padding: "9px 11px", fontSize: "13px", border: "1px solid #ced4da", borderRadius: "4px", boxSizing: "border-box" }}
                     />
                     <button
                       type="button"
-                      disabled={sendingEmailOtp || emailVerified}
+                      disabled={sendingEmailOtp || emailVerified || (emailOtpSent && emailOtpTimer > 0)}
                       onClick={handleSendEmailOtp}
                       style={{
                         backgroundColor: emailVerified ? "#2e7d32" : "#0d47a1",
@@ -1245,29 +1302,45 @@ export default function CandidatePortal({ onBackToDashboard }) {
                         whiteSpace: "nowrap",
                       }}
                     >
-                      {emailVerified ? "✓ Verified" : sendingEmailOtp ? "Sending..." : emailOtpSent ? "Resend OTP" : "Send Gmail OTP"}
+                      {emailVerified
+                        ? "✓ Verified"
+                        : sendingEmailOtp
+                          ? "Sending..."
+                          : emailOtpSent && emailOtpTimer > 0
+                            ? `Resend (${emailOtpTimer}s)`
+                            : emailOtpSent
+                              ? "Resend OTP"
+                              : "Send Gmail OTP"}
                     </button>
                   </div>
 
                   {emailOtpSent && !emailVerified && (
-                    <div style={{ marginTop: "8px", padding: "10px", backgroundColor: "#f8faff", border: "1px solid #bbdefb", borderRadius: "6px" }}>
-                      <div style={{ fontSize: "11.5px", color: "#0d47a1", marginBottom: "6px", fontWeight: "bold" }}>
-                        Check your Gmail inbox and enter the 6-digit OTP sent to {regEmail.trim()}:
+                    <div style={{ marginTop: "8px", padding: "10px", backgroundColor: emailOtpTimer > 0 ? "#f8faff" : "#fff5f5", border: `1px solid ${emailOtpTimer > 0 ? "#bbdefb" : "#ef9a9a"}`, borderRadius: "6px" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap", marginBottom: "6px" }}>
+                        <span style={{ fontSize: "11.5px", color: emailOtpTimer > 0 ? "#0d47a1" : "#c62828", fontWeight: "bold" }}>
+                          {emailOtpTimer > 0
+                            ? `Enter 6-digit OTP sent to ${regEmail.trim()}:`
+                            : `⚠️ Gmail OTP expired (30s completed). Same Gmail can click Resend OTP.`}
+                        </span>
+                        <span style={{ fontSize: "11.5px", fontWeight: "bold", padding: "2px 8px", borderRadius: "10px", background: emailOtpTimer > 10 ? "#e3f2fd" : emailOtpTimer > 0 ? "#fff3e0" : "#ffebee", color: emailOtpTimer > 10 ? "#0d47a1" : emailOtpTimer > 0 ? "#e65100" : "#c62828" }}>
+                          {emailOtpTimer > 0 ? `⏱️ ${emailOtpTimer}s left` : "Expired"}
+                        </span>
                       </div>
                       <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
                         <input
                           type="text"
                           maxLength={6}
-                          placeholder="Enter 6-digit Gmail OTP"
+                          disabled={emailOtpTimer <= 0}
+                          placeholder={emailOtpTimer > 0 ? "Enter 6-digit Gmail OTP" : "OTP expired — click Resend OTP"}
                           value={regEmailOtp}
                           onChange={(e) => setRegEmailOtp(e.target.value)}
                           style={{ flex: 1, padding: "8px", fontSize: "13px", border: "1px solid #ced4da", borderRadius: "4px" }}
                         />
                         <button
                           type="button"
-                          disabled={verifyingEmailOtp}
+                          disabled={verifyingEmailOtp || emailOtpTimer <= 0}
                           onClick={handleVerifyEmailOtp}
-                          style={{ backgroundColor: "#2e7d32", color: "#fff", border: "none", borderRadius: "4px", padding: "8px 14px", fontSize: "12px", fontWeight: "bold", whiteSpace: "nowrap" }}
+                          style={{ backgroundColor: emailOtpTimer > 0 ? "#2e7d32" : "#90a4ae", color: "#fff", border: "none", borderRadius: "4px", padding: "8px 14px", fontSize: "12px", fontWeight: "bold", whiteSpace: "nowrap" }}
                         >
                           {verifyingEmailOtp ? "Verifying..." : "Verify Gmail OTP"}
                         </button>
@@ -1291,13 +1364,14 @@ export default function CandidatePortal({ onBackToDashboard }) {
                         setRegMobile(e.target.value);
                         setMobileOtpSent(false);
                         setMobileVerified(false);
+                        setMobileOtpTimer(0);
                         setRegSuccess(false);
                       }}
                       style={{ flex: 1, padding: "9px 11px", fontSize: "13px", border: "1px solid #ced4da", borderRadius: "4px", boxSizing: "border-box" }}
                     />
                     <button
                       type="button"
-                      disabled={!emailVerified || sendingMobileOtp || mobileVerified}
+                      disabled={!emailVerified || sendingMobileOtp || mobileVerified || (mobileOtpSent && mobileOtpTimer > 0)}
                       onClick={handleSendMobileOtp}
                       style={{
                         backgroundColor: mobileVerified ? "#2e7d32" : emailVerified ? "#0d47a1" : "#90a4ae",
@@ -1310,29 +1384,45 @@ export default function CandidatePortal({ onBackToDashboard }) {
                         whiteSpace: "nowrap",
                       }}
                     >
-                      {mobileVerified ? "✓ Verified" : sendingMobileOtp ? "Sending..." : mobileOtpSent ? "Resend OTP" : "Send Mobile OTP"}
+                      {mobileVerified
+                        ? "✓ Verified"
+                        : sendingMobileOtp
+                          ? "Sending..."
+                          : mobileOtpSent && mobileOtpTimer > 0
+                            ? `Resend (${mobileOtpTimer}s)`
+                            : mobileOtpSent
+                              ? "Resend OTP"
+                              : "Send Mobile OTP"}
                     </button>
                   </div>
 
                   {mobileOtpSent && !mobileVerified && (
-                    <div style={{ marginTop: "8px", padding: "10px", backgroundColor: "#f8faff", border: "1px solid #bbdefb", borderRadius: "6px" }}>
-                      <div style={{ fontSize: "11.5px", color: "#0d47a1", marginBottom: "6px", fontWeight: "bold" }}>
-                        Check your mobile SMS and enter the 6-digit OTP sent to {regMobile}:
+                    <div style={{ marginTop: "8px", padding: "10px", backgroundColor: mobileOtpTimer > 0 ? "#f8faff" : "#fff5f5", border: `1px solid ${mobileOtpTimer > 0 ? "#bbdefb" : "#ef9a9a"}`, borderRadius: "6px" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap", marginBottom: "6px" }}>
+                        <span style={{ fontSize: "11.5px", color: mobileOtpTimer > 0 ? "#0d47a1" : "#c62828", fontWeight: "bold" }}>
+                          {mobileOtpTimer > 0
+                            ? `Enter 6-digit SMS OTP sent to ${regMobile}:`
+                            : `⚠️ Mobile SMS OTP expired (30s completed). Same Mobile Number can click Resend OTP.`}
+                        </span>
+                        <span style={{ fontSize: "11.5px", fontWeight: "bold", padding: "2px 8px", borderRadius: "10px", background: mobileOtpTimer > 10 ? "#e3f2fd" : mobileOtpTimer > 0 ? "#fff3e0" : "#ffebee", color: mobileOtpTimer > 10 ? "#0d47a1" : mobileOtpTimer > 0 ? "#e65100" : "#c62828" }}>
+                          {mobileOtpTimer > 0 ? `⏱️ ${mobileOtpTimer}s left` : "Expired"}
+                        </span>
                       </div>
                       <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
                         <input
                           type="text"
                           maxLength={6}
-                          placeholder="Enter 6-digit Mobile OTP"
+                          disabled={mobileOtpTimer <= 0}
+                          placeholder={mobileOtpTimer > 0 ? "Enter 6-digit Mobile OTP" : "OTP expired — click Resend OTP"}
                           value={regMobileOtp}
                           onChange={(e) => setRegMobileOtp(e.target.value)}
                           style={{ flex: 1, padding: "8px", fontSize: "13px", border: "1px solid #ced4da", borderRadius: "4px" }}
                         />
                         <button
                           type="button"
-                          disabled={verifyingMobileOtp}
+                          disabled={verifyingMobileOtp || mobileOtpTimer <= 0}
                           onClick={handleVerifyMobileOtp}
-                          style={{ backgroundColor: "#2e7d32", color: "#fff", border: "none", borderRadius: "4px", padding: "8px 14px", fontSize: "12px", fontWeight: "bold", whiteSpace: "nowrap" }}
+                          style={{ backgroundColor: mobileOtpTimer > 0 ? "#2e7d32" : "#90a4ae", color: "#fff", border: "none", borderRadius: "4px", padding: "8px 14px", fontSize: "12px", fontWeight: "bold", whiteSpace: "nowrap" }}
                         >
                           {verifyingMobileOtp ? "Verifying..." : "Verify Mobile OTP"}
                         </button>

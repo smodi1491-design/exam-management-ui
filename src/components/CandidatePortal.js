@@ -126,7 +126,7 @@ export default function CandidatePortal({ onBackToDashboard }) {
       setEmailOtpTimer((t) => {
         if (t <= 1) {
           setNotification({
-            text: `Gmail OTP expired (30 seconds completed). Please click Resend OTP for ${regEmail.trim()}.`,
+            text: `Gmail OTP expired (1 minute completed). Please click Resend OTP for ${regEmail.trim()}.`,
             type: "error",
           });
           return 0;
@@ -143,7 +143,7 @@ export default function CandidatePortal({ onBackToDashboard }) {
       setMobileOtpTimer((t) => {
         if (t <= 1) {
           setNotification({
-            text: `Mobile SMS OTP expired (30 seconds completed). Please click Resend OTP for ${regMobile}.`,
+            text: `Mobile SMS OTP expired (1 minute completed). Please click Resend OTP for ${regMobile}.`,
             type: "error",
           });
           return 0;
@@ -340,7 +340,7 @@ export default function CandidatePortal({ onBackToDashboard }) {
       }
       setEmailOtpSent(true);
       setEmailVerified(false);
-      setEmailOtpTimer(data.expiresInSeconds || 30);
+      setEmailOtpTimer(data.expiresInSeconds || 60);
       setMobileOtpSent(false);
       setMobileVerified(false);
       setMobileOtpTimer(0);
@@ -357,7 +357,7 @@ export default function CandidatePortal({ onBackToDashboard }) {
     setNotification({ text: "", type: "" });
     if (emailOtpTimer <= 0) {
       setNotification({
-        text: `Gmail OTP expired (30 seconds completed). Please click Resend OTP for ${regEmail.trim()}.`,
+        text: `Gmail OTP expired (1 minute completed). Please click Resend OTP for ${regEmail.trim()}.`,
         type: "error",
       });
       return;
@@ -416,7 +416,7 @@ export default function CandidatePortal({ onBackToDashboard }) {
       }
       setMobileOtpSent(true);
       setMobileVerified(false);
-      setMobileOtpTimer(data.expiresInSeconds || 30);
+      setMobileOtpTimer(data.expiresInSeconds || 60);
       setRegMobileOtp("");
       setNotification({ text: data.message, type: "success" });
     } catch (err) {
@@ -430,7 +430,7 @@ export default function CandidatePortal({ onBackToDashboard }) {
     setNotification({ text: "", type: "" });
     if (mobileOtpTimer <= 0) {
       setNotification({
-        text: `Mobile SMS OTP expired (30 seconds completed). Please click Resend OTP for ${regMobile}.`,
+        text: `Mobile SMS OTP expired (1 minute completed). Please click Resend OTP for ${regMobile}.`,
         type: "error",
       });
       return;
@@ -1326,7 +1326,7 @@ export default function CandidatePortal({ onBackToDashboard }) {
                         <span style={{ fontSize: "11.5px", color: emailOtpTimer > 0 ? "#0d47a1" : "#c62828", fontWeight: "bold" }}>
                           {emailOtpTimer > 0
                             ? `Enter 6-digit OTP sent to ${regEmail.trim()}:`
-                            : `⚠️ Gmail OTP expired (30s completed). Click Resend OTP to get a new code on ${regEmail.trim()}.`}
+                            : `⚠️ Gmail OTP expired (1 minute completed). Click Resend OTP to get a new code on ${regEmail.trim()}.`}
                         </span>
                         <span style={{ fontSize: "11.5px", fontWeight: "bold", padding: "2px 8px", borderRadius: "10px", background: emailOtpTimer > 10 ? "#e3f2fd" : emailOtpTimer > 0 ? "#fff3e0" : "#ffebee", color: emailOtpTimer > 10 ? "#0d47a1" : emailOtpTimer > 0 ? "#e65100" : "#c62828" }}>
                           {emailOtpTimer > 0 ? `⏱️ ${emailOtpTimer}s left` : "Expired"}
@@ -1418,7 +1418,7 @@ export default function CandidatePortal({ onBackToDashboard }) {
                         <span style={{ fontSize: "11.5px", color: mobileOtpTimer > 0 ? "#0d47a1" : "#c62828", fontWeight: "bold" }}>
                           {mobileOtpTimer > 0
                             ? `Enter 6-digit SMS OTP sent to ${regMobile}:`
-                            : `⚠️ Mobile SMS OTP expired (30s completed). Click Resend OTP to get a new code on ${regMobile}.`}
+                            : `⚠️ Mobile SMS OTP expired (1 minute completed). Click Resend OTP to get a new code on ${regMobile}.`}
                         </span>
                         <span style={{ fontSize: "11.5px", fontWeight: "bold", padding: "2px 8px", borderRadius: "10px", background: mobileOtpTimer > 10 ? "#e3f2fd" : mobileOtpTimer > 0 ? "#fff3e0" : "#ffebee", color: mobileOtpTimer > 10 ? "#0d47a1" : mobileOtpTimer > 0 ? "#e65100" : "#c62828" }}>
                           {mobileOtpTimer > 0 ? `⏱️ ${mobileOtpTimer}s left` : "Expired"}

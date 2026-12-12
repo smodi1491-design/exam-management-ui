@@ -189,6 +189,29 @@ button:disabled {
   cursor: not-allowed;
 }
 
+.pwd-eye-btn {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 4px 7px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #eef2f7;
+  color: #0b2e59;
+  border-radius: 4px !important;
+  z-index: 2;
+}
+
+.pwd-eye-btn:hover:not(:disabled) {
+  transform: translateY(-50%) scale(1.06);
+}
+
+.pwd-eye-btn:active:not(:disabled) {
+  transform: translateY(-50%) scale(0.95);
+}
+
 /* ===========================
    ANIMATED CARD BORDERS
 =========================== */

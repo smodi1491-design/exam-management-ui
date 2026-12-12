@@ -41,13 +41,16 @@ export default function CandidatePortal({ onBackToDashboard }) {
   // --- 2. Candidate Email Login & Forgot Password State ---
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
+  const [showLoginPwd, setShowLoginPwd] = useState(false);
   const [loggedUser, setLoggedUser] = useState(null);
   const [loadingUserLogin, setLoadingUserLogin] = useState(false);
   const [forgotMode, setForgotMode] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
   const [forgotMobile, setForgotMobile] = useState("");
   const [forgotNewPassword, setForgotNewPassword] = useState("");
+  const [showForgotNewPwd, setShowForgotNewPwd] = useState(false);
   const [forgotConfirmPassword, setForgotConfirmPassword] = useState("");
+  const [showForgotConfirmPwd, setShowForgotConfirmPwd] = useState(false);
   const [loadingForgot, setLoadingForgot] = useState(false);
 
   // --- 3. Registration State ---
@@ -55,6 +58,7 @@ export default function CandidatePortal({ onBackToDashboard }) {
   const [regEmail, setRegEmail] = useState("");
   const [regMobile, setRegMobile] = useState("");
   const [regPassword, setRegPassword] = useState("");
+  const [showRegPwd, setShowRegPwd] = useState(false);
   const [regEmailOtp, setRegEmailOtp] = useState("");
   const [regMobileOtp, setRegMobileOtp] = useState("");
   const [emailOtpSent, setEmailOtpSent] = useState(false);
@@ -319,6 +323,48 @@ export default function CandidatePortal({ onBackToDashboard }) {
       </div>
     );
   };
+
+  const renderPasswordInput = ({ value, onChange, placeholder, show, onToggle, name, autoComplete }) => (
+    <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+      <input
+        type={show ? "text" : "password"}
+        required
+        name={name}
+        autoComplete={autoComplete}
+        placeholder={placeholder}
+        value={value}
+        onChange={onChange}
+        style={{
+          width: "100%",
+          padding: "9px 44px 9px 11px",
+          fontSize: "13px",
+          border: "1px solid #ced4da",
+          borderRadius: "4px",
+          boxSizing: "border-box",
+        }}
+      />
+      <button
+        type="button"
+        className="pwd-eye-btn"
+        onClick={onToggle}
+        title={show ? "Hide password" : "Show password"}
+        aria-label={show ? "Hide password" : "Show password"}
+      >
+        {show ? (
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+            <line x1="1" y1="1" x2="23" y2="23" />
+          </svg>
+        ) : (
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        )}
+      </button>
+    </div>
+  );
 
   // --- Step 1: Send & Verify Gmail / Email OTP first ---
   const handleSendEmailOtp = async () => {
@@ -1099,14 +1145,15 @@ export default function CandidatePortal({ onBackToDashboard }) {
                       <label style={{ display: "block", fontSize: "12.5px", color: "#333", fontWeight: "bold", marginBottom: "5px" }}>
                         Password:
                       </label>
-                      <input
-                        type="password"
-                        required
-                        placeholder="••••••••"
-                        value={loginPassword}
-                        onChange={(e) => setLoginPassword(e.target.value)}
-                        style={{ width: "100%", padding: "9px 11px", fontSize: "13px", border: "1px solid #ced4da", borderRadius: "4px", boxSizing: "border-box" }}
-                      />
+                      {renderPasswordInput({
+                        value: loginPassword,
+                        onChange: (e) => setLoginPassword(e.target.value),
+                        placeholder: "••••••••",
+                        show: showLoginPwd,
+                        onToggle: () => setShowLoginPwd((v) => !v),
+                        name: "loginPassword",
+                        autoComplete: "current-password",
+                      })}
                     </div>
                     <div style={{ textAlign: "center" }}>
                       <button type="submit" disabled={loadingUserLogin} style={{ backgroundColor: "#1565c0", color: "#fff", border: "none", borderRadius: "5px", padding: "10px 30px", fontSize: "14px", fontWeight: "bold", cursor: "pointer" }}>
@@ -1167,29 +1214,30 @@ export default function CandidatePortal({ onBackToDashboard }) {
                       <label style={{ display: "block", fontSize: "12.5px", color: "#333", fontWeight: "bold", marginBottom: "5px" }}>
                         New Password (min 6 chars):
                       </label>
-                      <input
-                        type="password"
-                        required
-                        placeholder="Enter new password"
-                        value={forgotNewPassword}
-                        onChange={(e) => setForgotNewPassword(e.target.value)}
-                        style={{ width: "100%", padding: "9px 11px", fontSize: "13px", border: "1px solid #ced4da", borderRadius: "4px", boxSizing: "border-box" }}
-                      />
+                      {renderPasswordInput({
+                        value: forgotNewPassword,
+                        onChange: (e) => setForgotNewPassword(e.target.value),
+                        placeholder: "Enter new password",
+                        show: showForgotNewPwd,
+                        onToggle: () => setShowForgotNewPwd((v) => !v),
+                        name: "forgotNewPassword",
+                        autoComplete: "new-password",
+                      })}
                       {renderPasswordHints(forgotNewPassword)}
                     </div>
                     <div style={{ marginBottom: "16px" }}>
                       <label style={{ display: "block", fontSize: "12.5px", color: "#333", fontWeight: "bold", marginBottom: "5px" }}>
                         Confirm New Password:
                       </label>
-                      <input
-                        type="password"
-                        required
-                        minLength={6}
-                        placeholder="Re-enter new password"
-                        value={forgotConfirmPassword}
-                        onChange={(e) => setForgotConfirmPassword(e.target.value)}
-                        style={{ width: "100%", padding: "9px 11px", fontSize: "13px", border: "1px solid #ced4da", borderRadius: "4px", boxSizing: "border-box" }}
-                      />
+                      {renderPasswordInput({
+                        value: forgotConfirmPassword,
+                        onChange: (e) => setForgotConfirmPassword(e.target.value),
+                        placeholder: "Re-enter new password",
+                        show: showForgotConfirmPwd,
+                        onToggle: () => setShowForgotConfirmPwd((v) => !v),
+                        name: "forgotConfirmPassword",
+                        autoComplete: "new-password",
+                      })}
                     </div>
                     <div style={{ display: "flex", gap: "10px", justifyContent: "center" }}>
                       <button
@@ -1278,6 +1326,8 @@ export default function CandidatePortal({ onBackToDashboard }) {
                   <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
                     <input
                       type="email"
+                      name="regEmail"
+                      autoComplete="email"
                       required
                       placeholder="name@gmail.com"
                       value={regEmail}
@@ -1373,6 +1423,8 @@ export default function CandidatePortal({ onBackToDashboard }) {
                   <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
                     <input
                       type="tel"
+                      name="regMobile"
+                      autoComplete="tel-national"
                       required
                       placeholder="10-digit mobile number"
                       value={regMobile}
@@ -1461,14 +1513,15 @@ export default function CandidatePortal({ onBackToDashboard }) {
                   <label style={{ display: "block", fontSize: "12.5px", color: "#333", fontWeight: "bold", marginBottom: "5px" }}>
                     Create Password:
                   </label>
-                  <input
-                    type="password"
-                    required
-                    placeholder="••••••••"
-                    value={regPassword}
-                    onChange={(e) => setRegPassword(e.target.value)}
-                    style={{ width: "100%", padding: "9px 11px", fontSize: "13px", border: "1px solid #ced4da", borderRadius: "4px", boxSizing: "border-box" }}
-                  />
+                  {renderPasswordInput({
+                    value: regPassword,
+                    onChange: (e) => setRegPassword(e.target.value),
+                    placeholder: "••••••••",
+                    show: showRegPwd,
+                    onToggle: () => setShowRegPwd((v) => !v),
+                    name: "regPassword",
+                    autoComplete: "new-password",
+                  })}
                   {renderPasswordHints(regPassword)}
                 </div>
 
